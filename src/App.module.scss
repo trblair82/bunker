@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: MIT
+
+.app {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - 3em);
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 1.25em;
+    gap: 1em;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-raised);
+}
+
+.appHud {
+    max-width: 1560px;
+    padding: 0.7em 1em;
+    gap: 0.55em;
+
+    @media (min-width: 1024px) and (min-height: 760px) {
+        height: calc(100vh - 1.5em);
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .topBar {
+        padding-bottom: 0.5em;
+    }
+
+    .tabs {
+        padding: 0.25em;
+    }
+
+    .tabButton {
+        padding: 0.35em 0.8em;
+    }
+}
+
+.topBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85em;
+    border-bottom: 1px solid var(--border-dark);
+    padding-bottom: 0.9em;
+}
+
+.brandBlock {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2em;
+}
+
+.titleRow {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+}
+
+.title {
+    margin: 0;
+    font-size: 1.45em;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text-primary);
+}
+
+.subtitle {
+    color: var(--text-secondary);
+    font-size: 0.8em;
+}
+
+.targetPicker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6em;
+}
+
+.controlGroup {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    background: var(--bg-recessed);
+    border: 1px solid var(--border-dark);
+    box-shadow: var(--shadow-recessed);
+    padding: 0.3em 0.55em;
+    border-radius: var(--radius-control);
+    font-size: 0.82em;
+    color: var(--text-secondary);
+}
+
+.tabs {
+    display: flex;
+    gap: 0.5em;
+    flex-wrap: wrap;
+    background: var(--bg-recessed);
+    padding: 0.4em;
+    border-radius: var(--radius-panel);
+    border: 1px solid var(--border-dark);
+    box-shadow: var(--shadow-recessed);
+}
+
+.tabButton {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    color: var(--text-secondary);
+    padding: 0.5em 1em;
+    font: inherit;
+    font-size: 0.84em;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: all 0.15s ease;
+
+    &:hover {
+        color: var(--text-primary);
+        background: rgba(255, 255, 255, 0.03);
+    }
+}
+
+.tabButtonActive {
+    color: var(--accent-primary);
+    background: var(--bg-panel-elevated);
+    border-color: var(--border-light);
+    box-shadow: var(--shadow-raised);
+}
+
+.tabContent {
+    flex: 1;
+    background: var(--bg-panel-elevated);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-raised);
+    padding: 1.2em;
+}
+
+.tabContentHud {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55em;
+    padding: 0.75em;
+    min-height: 0;
+    overflow: hidden;
+
+    @media (max-width: 1023px), (max-height: 759px) {
+        overflow-y: auto;
+    }
+}
+
+.resourceBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1em;
+    padding: 0.65em 0.9em;
+    background: var(--bg-recessed);
+    border: 1px solid var(--border-dark);
+    box-shadow: var(--shadow-recessed);
+    border-radius: var(--radius-control);
+}
+
+.actions {
+    display: flex;
+    gap: 0.65em;
+    flex-wrap: wrap;
+    align-items: center;
+    border-top: 1px solid var(--border-dark);
+    padding-top: 0.9em;
+}

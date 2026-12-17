@@ -1,0 +1,481 @@
+// SPDX-License-Identifier: MIT
+
+import { useContext, useEffect, useState } from 'react';
+import classNames from 'classnames';
+import log from 'loglevel';
+
+import Button from '@bastl-react/components/Button';
+import FilePickerButton from '@bastl-react/components/FilePickerButton';
+import Select from '@bastl-react/components/Select';
+import SimpleOverlay from '@bastl-react/components/SimpleOverlay';
+import Dialog from '@bastl-react/components/Dialog';
+import FirmwareGeneratedDialog from '@bastl-react/components/FirmwareGeneratedDialog';
+
+import { UiContext } from '@bastl-react/UiContext';
+import { StudioContext } from './StudioContext';
+import { firmwareTargets } from './data/firmwareTargets';
+import { synthFxOptions } from './data/synthEngines';
+import useFileOperations from './hooks/useFileOperations';
+import useFirmwareGeneration from './hooks/useFirmwareGeneration';
+import useFirmwares from './hooks/useFirmwares';
+import useStats from './hooks/useStats';
+import { workfileExtension } from './utils/workFile';
+import AudioScope from './components/AudioScope';
+
+import style from './App.module.scss';
+
+const SKIN_STORAGE_KEY = 'citadel-studio-skin';
+
+const SKINS = [
+    { value: 'neumorphic', label: 'Neumorphic Hardware' },
+    { value: 'winamp', label: 'Winamp 2.x Classic' },
+    { value: 'modern-dark', label: 'Modern Studio Dark' }
+];
+
+function App() {
+    const [showFirmwareDialog, setShowFirmwareDialog] = useState(false);
+    const [showFlashConfirm, setShowFlashConfirm] = useState(false);
+    const [disableFirmwareDialog, setDisableFirmwareDialog] = useState(false);
+    const [ledsAsleep, setLedsAsleep] = useState(false);
+    const [skin, setSkin] = useState(() => {
+        try {
+            return localStorage.getItem(SKIN_STORAGE_KEY) || 'neumorphic';
+        } catch {
+            return 'neumorphic';
+        }
+    });
+
+    useEffect(() => {
+        document.documentElement.setAttribute('data-skin', skin);
+        try {
+            localStorage.setItem(SKIN_STORAGE_KEY, skin);
+        } catch {
+            // Ignore storage errors
+        }
+    }, [skin]);
+
+    const uiContext = useContext(UiContext);
+    const studio = useContext(StudioContext);
+    const fileOperations = useFileOperations();
+    const { generateUf2Firmware, flashUf2Firmware } = useFirmwareGeneration();
+    const { firmwares } = useFirmwares();
+    const stats = useStats();
+
+    const canMidi = Boolean(studio.midi?.supported);
+    const canDirectFlash = typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function';
+    const canBuildAndFlash = canMidi && canDirectFlash;
+
+    const currentTarget = firmwareTargets.find((t) => t.id === studio.firmwareTarget) || firmwareTargets[0];
+    const visibleTabs = currentTarget.tabs.filter((t) => canMidi || t.id !== 'hud');
+    const currentTab = visibleTabs.find((t) => t.id === studio.activeTab) || visibleTabs[0];
+    const ActiveTabComponent = currentTab.Component;
+    const isHud = currentTab.id === 'hud';
+
+    const activeFirmware = studio.firmware || firmwares.find((x) => x.default);
+    const targetFw = firmwares.find((x) => x.target === studio.firmwareTarget) || activeFirmware;
+    const rawRes = (studio.firmwareTarget === 'fx-wizard' || studio.firmwareTarget === 'custom-synth') ? targetFw?.resources : null;
+    const fxPoolRam = studio.firmwareTarget === 'custom-synth'
+        ? ((synthFxOptions.find((x) => x.index === studio.synthConfig?.fx1)?.ramBytes || 0) +
+           (synthFxOptions.find((x) => x.index === studio.synthConfig?.fx2)?.ramBytes || 0))
+        : rawRes?.ramPoolUsed;
+    const res = rawRes ? { ...rawRes, ramPoolUsed: fxPoolRam } : null;
+
+    const renderResourceBar = (label, used, total, title) => {
+        const pct = Math.min(100, Math.round((used / total) * 1000) / 10);
+        const color = pct >= 92 ? 'var(--accent-danger)' : pct >= 78 ? 'var(--accent-secondary)' : 'var(--accent-primary)';
+        const kb = (b) => (b / 1024).toFixed(1);
+        return (
+            <div
+                key={label}
+                title={title}
+                style={{ flex: 1, minWidth: '170px', display: 'flex', flexDirection: 'column', gap: '4px' }}
+            >
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76em', color: 'var(--text-secondary)' }}>
+                    <strong>{label}</strong>
+                    <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-lcd)' }}>
+                        {kb(used)} / {kb(total)} KB ({pct}%)
+                    </span>
+                </div>
+                <div style={{ height: '7px', background: 'var(--bg-panel)', borderRadius: '999px', overflow: 'hidden', border: '1px solid var(--border-dark)' }}>
+                    <div style={{ width: `${pct}%`, height: '100%', background: color, borderRadius: '999px', transition: 'width 0.2s ease' }} />
+                </div>
+            </div>
+        );
+    };
+
+    const handleTargetChange = (nextId) => {
+        studio.setFirmwareTarget(nextId);
+        const nextTarget = firmwareTargets.find((t) => t.id === nextId);
+        if (nextTarget && !nextTarget.tabs.some((t) => t.id === studio.activeTab)) {
+            studio.setActiveTab(nextTarget.tabs[0].id);
+        }
+    };
+
+    const handleGenerateFirmware = () => {
+        if (studio.firmwareTarget !== 'fx-wizard' && studio.firmwareTarget !== 'custom-synth') {
+            uiContext.setCustomMessage(`${currentTarget.label} UF2 generation will be wired in the next iteration.`);
+            return;
+        }
+        const f = firmwares.find((x) => x.target === studio.firmwareTarget) || studio.firmware || firmwares.find((x) => x.default);
+        if (!f) {
+            log.error('Cannot find default firmware');
+            uiContext.setErrorMessage('Base firmware list is still loading or failed to load (firmwares.json).');
+            return;
+        }
+        uiContext.setLoadingMessage('Generating UF2 firmware...');
+        generateUf2Firmware()
+            .then((ok) => {
+                if (ok !== false) {
+                    studio.markBuildSaved();
+                }
+                if (!disableFirmwareDialog) {
+                    setShowFirmwareDialog(true);
+                }
+            })
+            .catch((err) => {
+                log.error('Firmware generation failed:', err);
+                uiContext.setErrorMessage(err?.message || 'Failed to generate UF2 firmware.');
+            })
+            .finally(() => {
+                uiContext.setLoadingMessage('');
+            });
+    };
+
+    const handleFlashFirmware = () => {
+        setShowFlashConfirm(false);
+        uiContext.setLoadingMessage('Building & rebooting Citadel into RPI-RP2... Select RPI-RP2 when prompted.');
+        flashUf2Firmware()
+            .then(() => {
+                studio.markBuildSaved();
+                uiContext.setCustomMessage('Firmware flashed! Your Citadel will reboot into the new firmware automatically.');
+            })
+            .catch((err) => {
+                if (err?.name === 'AbortError') {
+                    return;
+                }
+                log.error('Build & Flash failed:', err);
+                uiContext.setErrorMessage(err?.message || 'Failed to flash UF2 firmware.');
+            })
+            .finally(() => {
+                uiContext.setLoadingMessage('');
+            });
+    };
+
+    return (
+        <>
+            <Dialog
+                isOpen={showFlashConfirm}
+                title="Build & Flash Firmware"
+                onCloseClick={() => setShowFlashConfirm(false)}
+            >
+                <p style={{ marginTop: 0 }}>
+                    <strong>Recommended:</strong> Disconnect Eurorack / rack power first (per Bastl&apos;s flashing instructions) and power Citadel over USB only.
+                </p>
+                <p>
+                    Clicking <strong>Continue &amp; Flash</strong> will reboot your connected Citadel into <code>RPI-RP2</code> bootloader mode (stopping any active audio) and open a folder picker—select the <code>RPI-RP2</code> drive to write the <code>.uf2</code>.
+                </p>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6em', marginTop: '1em' }}>
+                    <Button label="Cancel" onClick={() => setShowFlashConfirm(false)} />
+                    <Button label="Continue & Flash" onClick={handleFlashFirmware} />
+                </div>
+            </Dialog>
+            <FirmwareGeneratedDialog
+                isOpen={showFirmwareDialog}
+                onCloseClick={(dis) => {
+                    setShowFirmwareDialog(false);
+                    setDisableFirmwareDialog(dis);
+                }}
+            />
+            <div
+                className={classNames(style.app, { [style.appHud]: isHud })}
+                onDrop={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const file = e.dataTransfer.files[0];
+                    fileOperations.loadFile(file, null);
+                }}
+                onDragOver={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }}
+            >
+                <header className={style.topBar}>
+                    <div className={style.brandBlock}>
+                        <div className={style.titleRow}>
+                            <h1 className={style.title}>Citadel Studio</h1>
+                            <span
+                                style={{
+                                    fontSize: '0.72em',
+                                    fontFamily: 'var(--font-mono)',
+                                    padding: '0.18em 0.5em',
+                                    borderRadius: 'var(--radius-control)',
+                                    background: 'var(--bg-recessed)',
+                                    border: '1px solid var(--border-dark)',
+                                    color: 'var(--accent-secondary)'
+                                }}
+                            >
+                                RP2040
+                            </span>
+                        </div>
+                        {!isHud && <span className={style.subtitle}>{currentTarget.description}</span>}
+                    </div>
+
+                    <div className={style.targetPicker}>
+                        {!canMidi ? null : studio.midi.status !== 'connected' ? (
+                            <>
+                                <Button
+                                    label={
+                                        studio.midi.status === 'connecting'
+                                            ? 'Connecting MIDI...'
+                                            : studio.midi.status === 'denied'
+                                                ? 'MIDI Denied (Retry)'
+                                                : 'Connect MIDI'
+                                    }
+                                    title="USB must be connected when powering on Citadel for USB MIDI control"
+                                    onClick={studio.midi.connect}
+                                />
+                                <span
+                                    style={{ opacity: 0.68, fontSize: '0.75em' }}
+                                    title="USB must be connected at boot for USB MIDI enumeration"
+                                >
+                                    USB must be connected at boot
+                                </span>
+                                {studio.midi.errorText && (
+                                    <span
+                                        title={studio.midi.errorText}
+                                        style={{ color: 'var(--accent-danger)', fontSize: '0.78em' }}
+                                    >
+                                        {studio.midi.errorText}
+                                    </span>
+                                )}
+                            </>
+                        ) : (
+                            <div className={style.controlGroup}>
+                                <label htmlFor="midi-output-select">MIDI</label>
+                                <Select
+                                    id="midi-output-select"
+                                    value={studio.midi.selectedOutputId}
+                                    onChange={(v) => studio.midi.setSelectedOutputId(v)}
+                                    options={
+                                        studio.midi.outputs.length > 0
+                                            ? studio.midi.outputs.map((o) => ({ value: o.id, label: o.name }))
+                                            : [{ value: '', label: 'No MIDI Outputs' }]
+                                    }
+                                />
+                                <Select
+                                    id="midi-channel-select"
+                                    value={studio.midi.channel}
+                                    onChange={(v) => studio.midi.setChannel(Number(v))}
+                                    options={Array.from({ length: 16 }, (_, i) => ({
+                                        value: i + 1,
+                                        label: `Ch ${i + 1}`
+                                    }))}
+                                />
+                                <Button
+                                    label={ledsAsleep ? 'Wake LEDs' : 'Sleep LEDs'}
+                                    onClick={() => {
+                                        const next = !ledsAsleep;
+                                        setLedsAsleep(next);
+                                        studio.midi.sendSysEx([0x01, next ? 0x01 : 0x00]);
+                                    }}
+                                />
+                                {studio.midi.lastTx && (
+                                    <span
+                                        title="Last MIDI message sent to selected output"
+                                        style={{
+                                            fontSize: '0.8em',
+                                            fontFamily: 'var(--font-mono)',
+                                            padding: '0.2em 0.55em',
+                                            borderRadius: 'var(--radius-control)',
+                                            background: 'var(--bg-panel)',
+                                            border: '1px solid var(--border-accent)',
+                                            color: 'var(--text-lcd)'
+                                        }}
+                                    >
+                                        TX: {studio.midi.lastTx}
+                                    </span>
+                                )}
+                            </div>
+                        )}
+
+                        <div className={style.controlGroup}>
+                            <label htmlFor="firmware-target">FW</label>
+                            <Select
+                                id="firmware-target"
+                                value={studio.firmwareTarget}
+                                onChange={handleTargetChange}
+                                options={firmwareTargets.map((t) => ({ value: t.id, label: t.label }))}
+                            />
+                        </div>
+
+                        <div className={style.controlGroup}>
+                            <label htmlFor="skin-selector">SKIN</label>
+                            <Select
+                                id="skin-selector"
+                                value={skin}
+                                onChange={setSkin}
+                                options={SKINS}
+                            />
+                        </div>
+                    </div>
+                </header>
+
+                <nav className={style.tabs}>
+                    {visibleTabs.map((tab) => (
+                        <button
+                            key={tab.id}
+                            type="button"
+                            className={classNames(style.tabButton, {
+                                [style.tabButtonActive]: tab.id === currentTab.id
+                            })}
+                            onClick={() => studio.setActiveTab(tab.id)}
+                        >
+                            {tab.label}
+                        </button>
+                    ))}
+                </nav>
+
+                <main className={classNames(style.tabContent, { [style.tabContentHud]: isHud })}>
+                    {!canMidi && (
+                        <div
+                            style={{
+                                padding: '0.55em 0.9em',
+                                marginBottom: '0.9em',
+                                borderRadius: 'var(--radius-control)',
+                                background: 'rgba(56, 189, 248, 0.1)',
+                                border: '1px solid var(--border-accent)',
+                                color: 'var(--text-primary)',
+                                fontSize: '0.84em'
+                            }}
+                        >
+                            Live HUD, MIDI Learn, and 1-click Build &amp; Flash require a Chromium browser (Chrome, Edge, Brave). You can still build and download <code>.uf2</code> firmware here.
+                        </div>
+                    )}
+                    {isHud && <AudioScope skin={skin} />}
+
+                    {!isHud && studio.hasUnsavedBuildChanges && (
+                        <div
+                            style={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                flexWrap: 'wrap',
+                                gap: '0.75em',
+                                padding: '0.55em 0.9em',
+                                marginBottom: '0.9em',
+                                borderRadius: 'var(--radius-control)',
+                                background: 'rgba(224, 122, 108, 0.14)',
+                                border: '1px solid var(--accent-secondary)',
+                                color: 'var(--text-primary)',
+                                fontSize: '0.86em'
+                            }}
+                        >
+                            <span>
+                                Controls changed since your last UF2 build — rebuild to update the module, or revert to match what&apos;s on your Citadel.
+                            </span>
+                            <Button
+                                label="Revert to Last Build"
+                                onClick={studio.revertToLastBuild}
+                            />
+                        </div>
+                    )}
+
+                    <ActiveTabComponent />
+                </main>
+
+                {!isHud && res && (
+                    <div className={style.resourceBar}>
+                        <span style={{ fontSize: '0.78em', fontFamily: 'var(--font-mono)', color: 'var(--text-lcd)' }}>
+                            FW v{res.version}
+                        </span>
+                        {renderResourceBar('Flash', res.flashUsed, res.flashTotal, 'Program flash usage')}
+                        {renderResourceBar(
+                            'SRAM (Static + Pool)',
+                            res.ramStaticUsed + res.ramPoolUsed,
+                            res.ramTotal,
+                            `Static: ${(res.ramStaticUsed / 1024).toFixed(1)} KB + Delay Pool: ${(res.ramPoolUsed / 1024).toFixed(1)} KB`
+                        )}
+                        {renderResourceBar('Fastcode RAM', res.fastcodeUsed, res.fastcodeTotal, `Hot audio-loop RAM (${(res.fastcodeTotal / 1024).toFixed(0)} KB max)`)}
+                    </div>
+                )}
+
+                {!isHud && (
+                    <div className={style.actions}>
+                        <Button
+                            label="SAVE DRAFT"
+                            onClick={fileOperations.saveCurrentWorkFile}
+                        />
+                        <FilePickerButton
+                            buttonProps={{ label: 'LOAD UF2 / DRAFT' }}
+                            accept={`.${workfileExtension},.uf2`}
+                            onChange={(files) => {
+                                const file = files ? files[0] : null;
+                                fileOperations.loadFile(file);
+                            }}
+                        />
+                        {res && (res.flashUsed > res.flashTotal || (res.ramStaticUsed + res.ramPoolUsed) > res.ramTotal || res.fastcodeUsed > res.fastcodeTotal) && (
+                            <div style={{ color: 'var(--accent-danger)', fontSize: '0.8em', fontWeight: 700 }}>
+                                BUILD BLOCKED: Resource budget exceeded!
+                            </div>
+                        )}
+                        <Button
+                            label={
+                                res && (res.flashUsed > res.flashTotal || (res.ramStaticUsed + res.ramPoolUsed) > res.ramTotal || res.fastcodeUsed > res.fastcodeTotal)
+                                    ? 'OVER-ALLOCATED — BLOCKED'
+                                    : (stats.generateDisabled ? 'FIX RHYTHMS FIRST' : 'GENERATE FIRMWARE')
+                            }
+                            disabled={Boolean(res && (res.flashUsed > res.flashTotal || (res.ramStaticUsed + res.ramPoolUsed) > res.ramTotal || res.fastcodeUsed > res.fastcodeTotal))}
+                            onClick={handleGenerateFirmware}
+                        />
+                        {canBuildAndFlash && (
+                            <Button
+                                label="BUILD & FLASH"
+                                disabled={Boolean(res && (res.flashUsed > res.flashTotal || (res.ramStaticUsed + res.ramPoolUsed) > res.ramTotal || res.fastcodeUsed > res.fastcodeTotal))}
+                                onClick={() => setShowFlashConfirm(true)}
+                            />
+                        )}
+                    </div>
+                )}
+
+                <SimpleOverlay
+                    active={!!uiContext.loadingMessage}
+                    message={uiContext.loadingMessage}
+                    animated
+                />
+                <SimpleOverlay
+                    active={!!uiContext.customMessage}
+                    message={uiContext.customMessage}
+                    onCloseClick={() => uiContext.setCustomMessage(null)}
+                />
+                <SimpleOverlay
+                    error
+                    active={!!uiContext.errorMessage}
+                    message={uiContext.errorMessage}
+                    onCloseClick={() => uiContext.setErrorMessage('')}
+                />
+
+                {!isHud && (
+                    <footer style={{ marginTop: '1em', padding: '0.85em 0 0', borderTop: '1px solid var(--border-dark)', textAlign: 'center', fontSize: '0.8em', color: 'var(--text-secondary)' }}>
+                        <p style={{ margin: '0.2em 0' }}>
+                            <strong>Citadel Studio</strong> · Unofficial community editor for Bastl Citadel &amp; Kastle 2
+                        </p>
+                        <p style={{ margin: '0.2em 0' }}>
+                            Built on{' '}
+                            <a
+                                href="https://bastl-instruments.com"
+                                target="_blank"
+                                rel="noreferrer"
+                                style={{ color: 'var(--accent-primary)' }}
+                            >
+                                Bastl Instruments
+                            </a>
+                            &apos; MIT-licensed <code>kastle2</code> &amp; <code>bastl-react</code> · Not an official Bastl product
+                        </p>
+                    </footer>
+                )}
+            </div>
+        </>
+    );
+}
+
+export default App;

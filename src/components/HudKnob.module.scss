@@ -1,0 +1,159 @@
+// SPDX-License-Identifier: MIT
+
+.knobWrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2em;
+    user-select: none;
+    min-width: 58px;
+    padding: 0.32em 0.28em;
+    border-radius: var(--radius-control);
+    background: var(--bg-recessed);
+    border: 1px solid var(--border-dark);
+    box-shadow: var(--shadow-recessed);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+    &.learnMode {
+        cursor: pointer;
+        border-style: dashed;
+        border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    &.bound {
+        border-style: solid;
+        border-color: var(--accent-primary);
+    }
+
+    &.learning {
+        border-style: solid;
+        border-color: var(--accent-secondary);
+        box-shadow: 0 0 12px rgba(224, 122, 108, 0.45);
+    }
+}
+
+.topTag {
+    font-family: var(--font-mono);
+    font-size: 0.62em;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.learnTagArmed {
+    background: var(--accent-secondary);
+    color: #121316;
+    padding: 0 4px;
+    border-radius: 3px;
+    font-weight: 700;
+}
+
+.shiftBadge {
+    color: #121316;
+    background: #c0c6d0;
+    padding: 0 4px;
+    border-radius: 3px;
+    font-weight: 700;
+}
+
+.mainBadge {
+    color: #121316;
+    background: #f4f5f7;
+    padding: 0 4px;
+    border-radius: 3px;
+    font-weight: 700;
+}
+
+.dialOuter {
+    position: relative;
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: ns-resize;
+    touch-action: none;
+}
+
+.arcSvg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.cap {
+    position: relative;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    box-shadow:
+        0 3px 6px rgba(0, 0, 0, 0.7),
+        inset 0 1px 2px rgba(255, 255, 255, 0.75);
+    transition: transform 0.04s linear;
+}
+
+/* White Cap for Main Layer */
+.capWhite {
+    background: radial-gradient(circle at 32% 28%, #ffffff 0%, #e4e7ec 68%, #bfc5cf 100%);
+    border: 1px solid #ffffff;
+
+    .pointer {
+        background: #14161a;
+    }
+}
+
+/* Silver Cap for Shift Layer */
+.capSilver {
+    background: radial-gradient(circle at 32% 28%, #d4d8df 0%, #9ca3af 65%, #6b7280 100%);
+    border: 1px solid #d1d5db;
+
+    .pointer {
+        background: #111317;
+    }
+}
+
+/* Dark Hardware Cap for Engine/FX Deep Params */
+.capDark {
+    background: radial-gradient(circle at 32% 28%, #343842 0%, #1d2026 72%, #121418 100%);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow:
+        0 3px 6px rgba(0, 0, 0, 0.75),
+        inset 0 1px 1px rgba(255, 255, 255, 0.22);
+
+    .pointer {
+        background: var(--accent-primary);
+    }
+}
+
+.pointer {
+    position: absolute;
+    top: 3px;
+    left: 50%;
+    width: 2.5px;
+    height: 9px;
+    margin-left: -1.25px;
+    border-radius: 2px;
+}
+
+.label {
+    font-size: 0.68em;
+    font-weight: 600;
+    color: var(--text-primary);
+    text-align: center;
+    line-height: 1.1;
+    max-width: 78px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.valueReadout {
+    font-family: var(--font-mono);
+    font-size: 0.66em;
+    color: var(--text-lcd);
+    min-height: 1.05em;
+}

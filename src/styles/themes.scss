@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: MIT
+
+:root,
+[data-skin='neumorphic'] {
+    --skin-name: 'neumorphic';
+    --bg-chassis: #18191c;
+    --bg-panel: #1f2126;
+    --bg-panel-elevated: #25282e;
+    --bg-recessed: #121316;
+    --bg-screen: #101215;
+
+    --border-light: rgba(255, 255, 255, 0.07);
+    --border-dark: rgba(0, 0, 0, 0.65);
+    --border-accent: rgba(126, 196, 182, 0.45);
+
+    --shadow-raised:
+        -3px -3px 7px rgba(255, 255, 255, 0.045),
+        4px 5px 10px rgba(0, 0, 0, 0.65);
+    --shadow-pressed:
+        inset 2px 3px 6px rgba(0, 0, 0, 0.78),
+        inset -1px -1px 3px rgba(255, 255, 255, 0.04);
+    --shadow-recessed:
+        inset 0 2px 6px rgba(0, 0, 0, 0.82),
+        0 1px 0 rgba(255, 255, 255, 0.05);
+
+    --text-primary: #e6e8ec;
+    --text-secondary: #9096a3;
+    --text-muted: #5e6470;
+    --text-lcd: #7ec4b6;
+
+    --accent-primary: #7ec4b6;   // Muted seafoam cyan
+    --accent-secondary: #e07a6c; // Warm coral salmon
+    --accent-warn: #eab308;
+    --accent-danger: #ef4444;
+
+    --radius-panel: 12px;
+    --radius-control: 7px;
+    --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+    // VISCOLOR tokens for Canvas Scope & Spectrum
+    --vis-bg: #101215;
+    --vis-grid: rgba(255, 255, 255, 0.05);
+    --vis-trace-primary: #7ec4b6;
+    --vis-trace-secondary: #e07a6c;
+    --vis-peak: #f4a296;
+    --vis-spec-low: #7ec4b6;
+    --vis-spec-mid: #b8a398;
+    --vis-spec-high: #e07a6c;
+}
+
+[data-skin='winamp'] {
+    --skin-name: 'winamp';
+    --bg-chassis: #1b1e26;
+    --bg-panel: #282d3a;
+    --bg-panel-elevated: #343b4c;
+    --bg-recessed: #000000;
+    --bg-screen: #000000;
+
+    --border-light: #5c667d;
+    --border-dark: #101319;
+    --border-accent: #00e639;
+
+    --shadow-raised:
+        inset 1px 1px 0 #66718a,
+        inset -1px -1px 0 #11141a;
+    --shadow-pressed:
+        inset 1px 1px 0 #0e1015,
+        inset -1px -1px 0 #5c667d;
+    --shadow-recessed:
+        inset 1px 1px 0 #0a0c10,
+        inset -1px -1px 0 #4d566b;
+
+    --text-primary: #d8dee9;
+    --text-secondary: #9aa5bd;
+    --text-muted: #68738c;
+    --text-lcd: #00e639;
+
+    --accent-primary: #00e639;
+    --accent-secondary: #ffaa00;
+    --accent-warn: #ffd000;
+    --accent-danger: #ff3333;
+
+    --radius-panel: 2px;
+    --radius-control: 2px;
+    --font-ui: 'Tahoma', 'Verdana', sans-serif;
+    --font-mono: 'Courier New', monospace;
+
+    // Authentic Winamp VISCOLOR.TXT palette
+    --vis-bg: #000000;
+    --vis-grid: rgba(0, 230, 57, 0.12);
+    --vis-trace-primary: #00e639;
+    --vis-trace-secondary: #7dff9b;
+    --vis-peak: #ffffff;
+    --vis-spec-low: #00e639;
+    --vis-spec-mid: #ffd000;
+    --vis-spec-high: #ff2a2a;
+}
+
+[data-skin='modern-dark'] {
+    --skin-name: 'modern-dark';
+    --bg-chassis: #0f1012;
+    --bg-panel: #16181c;
+    --bg-panel-elevated: #1e2127;
+    --bg-recessed: #0b0c0e;
+    --bg-screen: #090a0c;
+
+    --border-light: rgba(255, 255, 255, 0.12);
+    --border-dark: rgba(255, 255, 255, 0.08);
+    --border-accent: #38bdf8;
+
+    --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-pressed: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+    --shadow-recessed: inset 0 1px 2px rgba(0, 0, 0, 0.7);
+
+    --text-primary: #f4f4f5;
+    --text-secondary: #a1a1aa;
+    --text-muted: #71717a;
+    --text-lcd: #38bdf8;
+
+    --accent-primary: #38bdf8;
+    --accent-secondary: #f43f5e;
+    --accent-warn: #f59e0b;
+    --accent-danger: #ef4444;
+
+    --radius-panel: 8px;
+    --radius-control: 6px;
+    --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --vis-bg: #090a0c;
+    --vis-grid: rgba(255, 255, 255, 0.06);
+    --vis-trace-primary: #38bdf8;
+    --vis-trace-secondary: #f43f5e;
+    --vis-peak: #fda4af;
+    --vis-spec-low: #38bdf8;
+    --vis-spec-mid: #818cf8;
+    --vis-spec-high: #f43f5e;
+}

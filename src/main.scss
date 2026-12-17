@@ -1,0 +1,126 @@
+/* SPDX-License-Identifier: MIT */
+/* Copyright (c) 2025 Vaclav Mach (Bastl Instruments) */
+
+/* SPDX-License-Identifier: MIT */
+
+@use "@bastl-react/styles-base" as *;
+@use "./styles/themes" as *;
+
+:root {
+    --scrollbar-width: 0px;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+::selection {
+    background-color: var(--accent-primary);
+    color: var(--bg-recessed);
+}
+
+html {
+    padding: 0;
+    margin: 0;
+    background-color: var(--bg-chassis);
+}
+
+body {
+    font-family: var(--font-ui);
+    line-height: 1.45;
+    font-weight: 400;
+    color-scheme: dark;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-primary);
+    background-color: var(--bg-chassis);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    @include fluid-font-size(12px, 1.8, 13.5px);
+
+    padding: 0.75em;
+    margin: 0;
+    transition: background-color 0.2s ease, color 0.2s ease;
+
+    &.app-dialog-open {
+        overflow: hidden;
+        padding-right: calc(var(--scrollbar-width) + 0.75em);
+    }
+
+    @include media(large) {
+        padding: 1.5em;
+
+        &.app-dialog-open {
+            padding-right: calc(var(--scrollbar-width) + 1.5em);
+        }
+    }
+}
+
+/* Global tactile styling for native inputs, selects & @bastl-react controls */
+select,
+input[type='number'],
+input[type='text'] {
+    background-color: var(--bg-recessed);
+    color: var(--text-primary);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-control);
+    box-shadow: var(--shadow-recessed);
+    padding: 0.4em 0.65em;
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    outline: none;
+
+    &:focus {
+        border-color: var(--accent-primary);
+    }
+}
+
+input[type='range'] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--bg-recessed);
+    box-shadow: var(--shadow-recessed);
+    border: 1px solid var(--border-dark);
+    cursor: pointer;
+
+    &::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: var(--bg-panel-elevated);
+        border: 2px solid var(--accent-secondary);
+        box-shadow: var(--shadow-raised);
+        cursor: grab;
+        transition: transform 0.1s ease, border-color 0.15s ease;
+
+        &:hover {
+            transform: scale(1.12);
+            border-color: var(--accent-primary);
+        }
+    }
+
+    &::-moz-range-thumb {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: var(--bg-panel-elevated);
+        border: 2px solid var(--accent-secondary);
+        box-shadow: var(--shadow-raised);
+        cursor: grab;
+    }
+}
+
+input[type='checkbox'] {
+    accent-color: var(--accent-secondary);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+}

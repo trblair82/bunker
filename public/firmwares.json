@@ -1,0 +1,34 @@
+{
+    "list": [
+        {
+            "default": true,
+            "filename": "firmwares/kastle2-fx-wizard-1.8.9-slots.uf2",
+            "output": "kastle2-fx-wizard-1.8.9-slots-custom.uf2",
+            "resources": {
+                "version": "1.8.9",
+                "flashUsed": 462424,
+                "flashTotal": 524288,
+                "ramStaticUsed": 28600,
+                "ramPoolUsed": 206400,
+                "ramTotal": 245760,
+                "fastcodeUsed": 15880,
+                "fastcodeTotal": 16384
+            }
+        },
+        {
+            "target": "custom-synth",
+            "filename": "firmwares/kastle2-custom-synth-0.2.9.uf2",
+            "output": "kastle2-custom-synth-0.2.9-custom.uf2",
+            "resources": {
+                "version": "0.2.9",
+                "flashUsed": 408680,
+                "flashTotal": 524288,
+                "ramStaticUsed": 34684,
+                "ramPoolUsed": 91536,
+                "ramTotal": 229376,
+                "fastcodeUsed": 20944,
+                "fastcodeTotal": 32768
+            }
+        }
+    ]
+}
