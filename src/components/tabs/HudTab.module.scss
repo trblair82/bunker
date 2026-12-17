@@ -13,6 +13,51 @@
     }
 }
 
+.hudRootCentered {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75em;
+
+    .hudPresetBar,
+    .faceplateShell,
+    .extraStockCard {
+        width: 100%;
+        max-width: 520px;
+    }
+}
+
+.hudPresetBar {
+    grid-column: 1 / -1;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-raised);
+    padding: 0.5em 0.8em;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5em;
+}
+
+.hudPresetGroup {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4em;
+}
+
+.extraKnobRow {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.45em;
+
+    @media (max-width: 520px) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
 .rightDeck {
     display: flex;
     flex-direction: column;
@@ -272,6 +317,18 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(66px, 1fr));
     gap: 0.4em;
+}
+
+.fxKnobStrip {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4em;
+
+    > * {
+        flex: 0 1 calc(25% - 0.35em);
+        min-width: 66px;
+    }
 }
 
 /* Two Side-by-Side FX Sections */

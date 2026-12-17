@@ -1,8 +1,16 @@
 // SPDX-License-Identifier: MIT
 
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { StudioContext } from '../../StudioContext';
+import {
+    createHudPresetId,
+    exportHudPresetsToFile,
+    loadHudPresets,
+    parseImportedHudPresets,
+    saveHudPresets,
+    sendMidiMessagesPaced
+} from '../../utils/hudPresets';
 import { sharedScales } from '@bastl-react/data/scales';
 import { apc64Scales, cvScales, defaultSlots, effects, filterModels, noteNames, paramToMidi } from '../../data/effects';
 import {
@@ -133,6 +141,61 @@ const INTERNAL_PITCH_SCALES = [
     { value: 6, label: 'Major Chord' }
 ];
 
+const STOCK_TARGET_CONFIGS = {
+    'wave-bard': {
+        title: 'WAVE BARD EXTRA CCs',
+        panel: {
+            pot1_main: { label: 'Pitch Mod', cc: 15 },
+            pot1_shift: { label: 'Input Gain', cc: 9 },
+            pot2_main: { label: 'Sample Mod', cc: 17 },
+            pot2_shift: { label: 'FX', cc: 21 },
+            pot3_main: { label: 'LFO Mod', cc: 23 },
+            pot3_shift: { label: 'Rhythm', cc: 25 },
+            pot4_main: { label: 'Length', cc: 18 },
+            pot4_shift: { label: 'Length Mod', cc: 19 },
+            pot5_main: { label: 'Pitch', cc: 14 },
+            pot5_shift: { label: 'Out Volume', cc: 7 },
+            pot6_main: { label: 'Sample', cc: 16 },
+            pot6_shift: { label: 'Filter', cc: 20 },
+            pot7_main: { label: 'LFO Rate', cc: 22 },
+            pot7_shift: { label: 'Tempo', cc: 24 }
+        },
+        extra: [
+            { id: 'bank', label: 'Bank', cc: 1, default: 0 },
+            { id: 'bank_mod', label: 'Bank Mod', cc: 26, default: 64 },
+            { id: 'scale', label: 'Scale', cc: 27, default: 0 },
+            { id: 'root', label: 'Root', cc: 28, default: 64 },
+            { id: 'fine', label: 'Fine Tune', cc: 29, default: 64 }
+        ]
+    },
+    alchemist: {
+        title: 'ALCHEMIST EXTRA CCs',
+        panel: {
+            pot1_main: { label: 'Pitch Mod', cc: 15 },
+            pot1_shift: { label: 'Input Gain', cc: 9 },
+            pot2_main: { label: 'Timbre Mod', cc: 17 },
+            pot2_shift: { label: 'FX', cc: 21 },
+            pot3_main: { label: 'LFO Mod', cc: 23 },
+            pot3_shift: { label: 'Rhythm', cc: 25 },
+            pot4_main: { label: 'ENV', cc: 18 },
+            pot4_shift: { label: 'Env Mod', cc: 19 },
+            pot5_main: { label: 'Pitch', cc: 14 },
+            pot5_shift: { label: 'Out Volume', cc: 7 },
+            pot6_main: { label: 'Timbre', cc: 16 },
+            pot6_shift: { label: 'Ratio', cc: 20 },
+            pot7_main: { label: 'LFO Rate', cc: 22 },
+            pot7_shift: { label: 'Tempo', cc: 24 }
+        },
+        extra: [
+            { id: 'mode', label: 'Synth Mode', cc: 1, default: 0 },
+            { id: 'scale', label: 'Scale', cc: 27, default: 0 },
+            { id: 'root', label: 'Pitch Root', cc: 28, default: 64 },
+            { id: 'fine', label: 'Fine Tune', cc: 29, default: 64 },
+            { id: 'slide', label: 'Portamento', cc: 30, default: 64 }
+        ]
+    }
+};
+
 function midiToParam(param, ccVal) {
     if (!param || param.max === param.min) {
         return param?.default ?? 0;
@@ -210,7 +273,29 @@ function HudTab() {
     }, [hwScaleBank, scales, midiScaleCount]);
 
     const isFxWizard = firmwareTarget === 'fx-wizard';
+    const isStockTarget = firmwareTarget === 'wave-bard' || firmwareTarget === 'alchemist';
+    const stockConfig = STOCK_TARGET_CONFIGS[firmwareTarget] || null;
     const fxSlots = Array.isArray(slots) && slots.length > 0 ? slots : defaultSlots;
+    const [extraKnobValues, setExtraKnobValues] = useState({});
+
+    const [hudPresetsByTarget, setHudPresetsByTarget] = useState(loadHudPresets);
+    const [selectedHudPresetId, setSelectedHudPresetId] = useState('');
+    const [savingNewPreset, setSavingNewPreset] = useState(false);
+    const [newPresetName, setNewPresetName] = useState('');
+    const [presetStatus, setPresetStatus] = useState('');
+    const presetFileInputRef = useRef(null);
+    const lastHwAssignableRef = useRef(null);
+    const targetHudPresets = hudPresetsByTarget[firmwareTarget] || [];
+
+    useEffect(() => {
+        saveHudPresets(hudPresetsByTarget);
+    }, [hudPresetsByTarget]);
+
+    useEffect(() => {
+        setSelectedHudPresetId('');
+        setSavingNewPreset(false);
+        setPresetStatus('');
+    }, [firmwareTarget]);
 
     const cfg = synthConfig || defaultSynthConfig;
     const activeSlotCount = isFxWizard
@@ -361,6 +446,9 @@ function HudTab() {
     }, [loadedPresets, setDeepPresets, setLoadedPresets]);
 
     const resolveOutboundCitadelCc = useCallback((panelKey) => {
+        if (stockConfig) {
+            return stockConfig.panel[panelKey]?.cc;
+        }
         const spec = PANEL_KNOB_TARGETS[panelKey];
         if (!spec) {
             return undefined;
@@ -384,7 +472,7 @@ function HudTab() {
             return TARGET_ID_TO_CC[targetId];
         }
         return spec.fixedCc;
-    }, [isFxWizard, fxWizardKnobMap, activeFxWizardDef.index, knobMap, activeEngine]);
+    }, [stockConfig, isFxWizard, fxWizardKnobMap, activeFxWizardDef.index, knobMap, activeEngine]);
 
     const activeFx1Id = isGranular ? (cfg.granularFx1 ?? 1) : (cfg.fx1 ?? 0);
     const activeFx2Id = isGranular ? (cfg.granularFx2 ?? 3) : (cfg.fx2 ?? 0);
@@ -531,6 +619,9 @@ function HudTab() {
     }, [isFxWizard, midi, setGlobalFilter]);
 
     const toggleDjFilter = useCallback(() => {
+        if (isGranular) {
+            return;
+        }
         setSynthConfig((prev) => {
             const base = prev || defaultSynthConfig;
             const nextEn = !base.djFilterEnabled;
@@ -539,7 +630,7 @@ function HudTab() {
             }
             return { ...base, djFilterEnabled: nextEn };
         });
-    }, [midi, setSynthConfig]);
+    }, [isGranular, midi, setSynthConfig]);
 
     const toggleFxBypass = useCallback((bypassKey, bypassCc) => {
         setSynthConfig((prev) => {
@@ -656,7 +747,7 @@ function HudTab() {
 
     const activeFilterModel = globalFilter.model === 4 ? 0 : (globalFilter.model ?? 0);
     const isPreFilterEnabled = activeFilterModel !== 0;
-    const isDjFilterEnabled = Boolean(cfg.djFilterEnabled);
+    const isDjFilterEnabled = !isGranular && Boolean(cfg.djFilterEnabled);
 
     // Bi-directional MIDI-In Translation & Hardware Telemetry Listener
     useEffect(() => {
@@ -777,8 +868,15 @@ function HudTab() {
                             }
                             return next;
                         });
-                        for (let s = 0; s < 8; s++) {
-                            applyHardwareTargetToHud(hwKnobMap[s], r[9 + s], hwEngine);
+                        const prevHw = lastHwAssignableRef.current;
+                        const nextHw = Array.from({ length: 8 }, (_, s) => r[9 + s]);
+                        lastHwAssignableRef.current = nextHw;
+                        if (prevHw) {
+                            for (let s = 0; s < 8; s++) {
+                                if (prevHw[s] !== nextHw[s]) {
+                                    applyHardwareTargetToHud(hwKnobMap[s], nextHw[s], hwEngine);
+                                }
+                            }
                         }
                     }
                 }
@@ -897,7 +995,12 @@ function HudTab() {
                 }
 
                 // 6c. Faceplate knobs
-                const matchedPanelKeys = Object.keys(PANEL_KNOB_TARGETS).filter((k) => learnedInCcMap[k] === msg.cc);
+                const matchedPanelKeys = Object.keys(PANEL_KNOB_TARGETS).filter((k) => {
+                    if (learnedInCcMap[k] !== undefined) {
+                        return learnedInCcMap[k] === msg.cc;
+                    }
+                    return Boolean(stockConfig?.panel?.[k]?.cc === msg.cc);
+                });
                 if (matchedPanelKeys.length > 0) {
                     setPanelValues((prev) => {
                         const next = { ...prev };
@@ -907,12 +1010,29 @@ function HudTab() {
                         return next;
                     });
                     matchedPanelKeys.forEach((k) => {
+                        if (learnedInCcMap[k] === undefined) {
+                            return;
+                        }
                         const citadelCc = resolveOutboundCitadelCc(k);
                         if (citadelCc === 63) {
                             syncAllFxMixState(msg.value);
                         }
                         if (citadelCc !== undefined && midi.isConnected) {
                             midi.sendCC(citadelCc, msg.value);
+                        }
+                    });
+                }
+
+                // 6c-stock. Stock target extra CCs (Wave Bard / Alchemist)
+                if (stockConfig) {
+                    stockConfig.extra.forEach((item) => {
+                        const learnKey = `extra:${firmwareTarget}:${item.id}`;
+                        const learned = learnedInCcMap[learnKey];
+                        if ((learned !== undefined && learned === msg.cc) || (learned === undefined && msg.cc === item.cc)) {
+                            setExtraKnobValues((prev) => ({ ...prev, [learnKey]: msg.value }));
+                            if (learned !== undefined && midi.isConnected) {
+                                midi.sendCC(item.cc, msg.value);
+                            }
                         }
                     });
                 }
@@ -1219,31 +1339,31 @@ function HudTab() {
 
     const leftRows = [
         {
-            shift: { key: 'pot1_shift', tag: 'P1·S', label: 'Input Gain' },
-            main: { key: 'pot1_main', tag: 'P1', label: isFxWizard ? getFxWizardTargetLabel(0) : getTargetLabel(0), slotIdx: 0 }
+            shift: { key: 'pot1_shift', tag: 'P1·S', label: stockConfig ? stockConfig.panel.pot1_shift.label : 'Input Gain' },
+            main: { key: 'pot1_main', tag: 'P1', label: stockConfig ? stockConfig.panel.pot1_main.label : (isFxWizard ? getFxWizardTargetLabel(0) : getTargetLabel(0)), slotIdx: 0 }
         },
         {
-            shift: { key: 'pot2_shift', tag: 'P2·S', label: isFxWizard ? getFxWizardTargetLabel(5) : getTargetLabel(5), slotIdx: 5 },
-            main: { key: 'pot2_main', tag: 'P2', label: isFxWizard ? getFxWizardTargetLabel(1) : getTargetLabel(1), slotIdx: 1 }
+            shift: { key: 'pot2_shift', tag: 'P2·S', label: stockConfig ? stockConfig.panel.pot2_shift.label : (isFxWizard ? getFxWizardTargetLabel(5) : getTargetLabel(5)), slotIdx: 5 },
+            main: { key: 'pot2_main', tag: 'P2', label: stockConfig ? stockConfig.panel.pot2_main.label : (isFxWizard ? getFxWizardTargetLabel(1) : getTargetLabel(1)), slotIdx: 1 }
         },
         {
-            shift: { key: 'pot3_shift', tag: 'P3·S', label: 'Rhythm' },
-            main: { key: 'pot3_main', tag: 'P3', label: 'LFO Mod' }
+            shift: { key: 'pot3_shift', tag: 'P3·S', label: stockConfig ? stockConfig.panel.pot3_shift.label : 'Rhythm' },
+            main: { key: 'pot3_main', tag: 'P3', label: stockConfig ? stockConfig.panel.pot3_main.label : 'LFO Mod' }
         }
     ];
 
     const rightRows = [
         {
-            main: { key: 'pot5_main', tag: 'P5', label: isFxWizard ? getFxWizardTargetLabel(3) : getTargetLabel(3), slotIdx: 3 },
-            shift: { key: 'pot5_shift', tag: 'P5·S', label: 'Out Volume' }
+            main: { key: 'pot5_main', tag: 'P5', label: stockConfig ? stockConfig.panel.pot5_main.label : (isFxWizard ? getFxWizardTargetLabel(3) : getTargetLabel(3)), slotIdx: 3 },
+            shift: { key: 'pot5_shift', tag: 'P5·S', label: stockConfig ? stockConfig.panel.pot5_shift.label : 'Out Volume' }
         },
         {
-            main: { key: 'pot6_main', tag: 'P6', label: isFxWizard ? getFxWizardTargetLabel(4) : getTargetLabel(4), slotIdx: 4 },
-            shift: { key: 'pot6_shift', tag: 'P6·S', label: isFxWizard ? getFxWizardTargetLabel(7) : getTargetLabel(7), slotIdx: 7 }
+            main: { key: 'pot6_main', tag: 'P6', label: stockConfig ? stockConfig.panel.pot6_main.label : (isFxWizard ? getFxWizardTargetLabel(4) : getTargetLabel(4)), slotIdx: 4 },
+            shift: { key: 'pot6_shift', tag: 'P6·S', label: stockConfig ? stockConfig.panel.pot6_shift.label : (isFxWizard ? getFxWizardTargetLabel(7) : getTargetLabel(7)), slotIdx: 7 }
         },
         {
-            main: { key: 'pot7_main', tag: 'P7', label: 'LFO Rate' },
-            shift: { key: 'pot7_shift', tag: 'P7·S', label: 'Tempo' }
+            main: { key: 'pot7_main', tag: 'P7', label: stockConfig ? stockConfig.panel.pot7_main.label : 'LFO Rate' },
+            shift: { key: 'pot7_shift', tag: 'P7·S', label: stockConfig ? stockConfig.panel.pot7_shift.label : 'Tempo' }
         }
     ];
 
@@ -1257,19 +1377,6 @@ function HudTab() {
         const hasFxLearned =
             Object.keys(learnedInCcMap).some((k) => k.startsWith(fxPrefix)) ||
             Boolean(learnedTriggerMap[bypassTrigKey]);
-
-        // Individual Mix knob rendered next to BYPASSED / ACTIVE
-        const mixParamId = block.fx.index >= 4 ? 'amount' : 'mix';
-        const mixParamIdx = block.params.findIndex((p) => p.id === mixParamId);
-        const mixParam = mixParamIdx >= 0 ? block.params[mixParamIdx] : null;
-        const mixOutCc = mixParam ? (mixParam.cc !== undefined ? mixParam.cc : (block.ccBase + mixParamIdx)) : null;
-        const mixLearnKey = mixParam ? `${fxPrefix}${mixParam.id}` : null;
-        const mixVal = mixParam ? (saved[mixParam.id] ?? mixParam.default) : 0;
-
-        // Strip knobs exclude the header Mix knob so it isn't duplicated
-        const stripEntries = block.params
-            .map((param, idx) => ({ param, idx }))
-            .filter(({ param }) => param.id !== mixParamId);
 
         return (
             <section className={style.sectionCard}>
@@ -1304,24 +1411,6 @@ function HudTab() {
                                 CLEAR
                             </button>
                         )}
-                        {mixParam && (
-                            <HudKnob
-                                tag={formatDeepTag(mixLearnKey, mixOutCc, isSectionLearn)}
-                                label="Mix"
-                                value={mixVal}
-                                min={mixParam.min}
-                                max={mixParam.max}
-                                step={mixParam.step}
-                                defaultValue={mixParam.default}
-                                displayValue={formatParamValue(mixParam, mixVal)}
-                                accentColor={block.fx.color}
-                                learnMode={isSectionLearn}
-                                isBound={learnedInCcMap[mixLearnKey] !== undefined}
-                                isLearning={learningKey === mixLearnKey}
-                                onLearnClick={() => handleKnobLearnClick(mixLearnKey)}
-                                onChange={(nextVal) => handleFxParamChange(block, mixParam, mixParamIdx, nextVal)}
-                            />
-                        )}
                         <button
                             type="button"
                             className={classNames(style.hwButton, {
@@ -1345,13 +1434,21 @@ function HudTab() {
                     </div>
                 </div>
 
-                {stripEntries.length === 0 ? (
+                {block.params.length === 0 ? (
                     <div style={{ opacity: 0.6, fontSize: '0.82em', padding: '0.8em 0' }}>
                         Bypass / Thru — no deep parameters exposed.
                     </div>
                 ) : (
-                    <div className={style.knobStrip}>
-                        {stripEntries.map(({ param, idx }) => {
+                    <div className={style.fxKnobStrip}>
+                        {(() => {
+                            const entries = block.params.map((param, idx) => ({ param, idx }));
+                            const mixEntries = entries.filter(({ param }) => param.id === 'mix' || param.id === 'amount');
+                            const otherEntries = entries.filter(({ param }) => param.id !== 'mix' && param.id !== 'amount');
+                            const ordered = otherEntries.length >= 6
+                                ? [...otherEntries.slice(0, 5), ...mixEntries, ...otherEntries.slice(5)]
+                                : [...otherEntries, ...mixEntries];
+                            return ordered;
+                        })().map(({ param, idx }) => {
                             const val = saved[param.id] ?? param.default;
                             const outCc = param.cc !== undefined ? param.cc : (block.ccBase + idx);
                             const learnKey = `${fxPrefix}${param.id}`;
@@ -1384,8 +1481,365 @@ function HudTab() {
     const currentFilterDef = availableFilters.find((f) => f.index === activeFilterModel) || availableFilters[0];
     const djToggleTrigKey = 'flt:dj:toggle';
 
+    const captureHudPresetData = () => {
+        const base = {
+            panelValues: { ...panelValues },
+            activeSlotIdx: clampedSlotIdx
+        };
+        if (stockConfig) {
+            const extra = {};
+            stockConfig.extra.forEach((item) => {
+                const key = `extra:${firmwareTarget}:${item.id}`;
+                extra[item.id] = extraKnobValues[key] ?? item.default;
+            });
+            return { ...base, extra };
+        }
+        if (isFxWizard) {
+            return {
+                ...base,
+                fxEffectIndex: activeFxWizardDef.index,
+                fxDeepValues: { ...activeFxWizardValues },
+                globalFilter: { ...globalFilter },
+                quantizer: { ...quantizer }
+            };
+        }
+        return {
+            ...base,
+            synthDeepParams: JSON.parse(JSON.stringify(synthDeepParams || {})),
+            synthFx: {
+                fx1: cfg.fx1 ?? 0,
+                fx2: cfg.fx2 ?? 0,
+                granularFx1: cfg.granularFx1 ?? 1,
+                granularFx2: cfg.granularFx2 ?? 3,
+                fxRouting: cfg.fxRouting ?? 0,
+                fx1Bypass: Boolean(cfg.fx1Bypass),
+                fx2Bypass: Boolean(cfg.fx2Bypass),
+                djFilterEnabled: isGranular ? false : Boolean(cfg.djFilterEnabled),
+                djFilterCutoff: isGranular ? 50 : (cfg.djFilterCutoff ?? 50),
+                djFilterResonance: isGranular ? 0 : (cfg.djFilterResonance ?? 0)
+            },
+            globalFilter: { ...globalFilter },
+            quantizer: { ...quantizer },
+            internalPitchScale,
+            internalPitchRoot
+        };
+    };
+
+    const applyHudPreset = async (preset) => {
+        if (!preset?.data) {
+            return;
+        }
+        const d = preset.data;
+        const msgs = [];
+
+        if (!isStockTarget && typeof d.activeSlotIdx === 'number') {
+            const nextSlot = Math.max(0, Math.min(activeSlotCount - 1, d.activeSlotIdx));
+            setActiveSlotIdx(nextSlot);
+            msgs.push({ type: 'pc', value: nextSlot });
+        }
+
+        if (d.panelValues && typeof d.panelValues === 'object') {
+            setPanelValues((prev) => ({ ...prev, ...d.panelValues }));
+            Object.entries(d.panelValues).forEach(([k, v]) => {
+                const cc = resolveOutboundCitadelCc(k);
+                if (cc !== undefined && typeof v === 'number') {
+                    msgs.push({ type: 'cc', cc, value: v });
+                }
+            });
+        }
+
+        if (stockConfig && d.extra) {
+            const updates = {};
+            stockConfig.extra.forEach((item) => {
+                const val = d.extra[item.id] ?? item.default;
+                updates[`extra:${firmwareTarget}:${item.id}`] = val;
+                msgs.push({ type: 'cc', cc: item.cc, value: val });
+            });
+            setExtraKnobValues((prev) => ({ ...prev, ...updates }));
+        } else if (isFxWizard) {
+            if (d.fxDeepValues && d.fxEffectIndex !== undefined) {
+                const fxDef = effects.find((e) => e.index === d.fxEffectIndex) || activeFxWizardDef;
+                fxDef.params.forEach((p, pIdx) => {
+                    const val = d.fxDeepValues[p.id] ?? p.default;
+                    updateFxWizardDeepParam(fxDef, p, val);
+                    msgs.push({ type: 'cc', cc: 40 + fxDef.index * 4 + pIdx, value: paramToMidi(p, val) });
+                });
+            }
+            if (d.globalFilter) {
+                setGlobalFilter((prev) => ({ ...prev, ...d.globalFilter }));
+                msgs.push({ type: 'cc', cc: 71, value: d.globalFilter.model ?? 0 });
+                msgs.push({ type: 'cc', cc: 20, value: d.globalFilter.cutoff ?? 64 });
+                msgs.push({ type: 'cc', cc: 97, value: d.globalFilter.resonance ?? 31 });
+                msgs.push({ type: 'cc', cc: 98, value: d.globalFilter.drive ?? 0 });
+                msgs.push({ type: 'cc', cc: 99, value: d.globalFilter.knobBehavior ?? 0 });
+            }
+            if (d.quantizer) {
+                setQuantizer((prev) => ({ ...prev, ...d.quantizer }));
+                msgs.push({ type: 'cc', cc: 35, value: d.quantizer.enabled ? 127 : 0 });
+                msgs.push({ type: 'cc', cc: 38, value: d.quantizer.mode === 1 ? 127 : 0 });
+                const qIdx = activeCvScales.findIndex((s) => s.mask === d.quantizer.scaleMask);
+                if (qIdx >= 0) {
+                    msgs.push({ type: 'cc', cc: 36, value: Math.ceil((qIdx * 128) / activeCvScales.length) });
+                }
+                msgs.push({ type: 'cc', cc: 37, value: (d.quantizer.root ?? 0) % 12 });
+                msgs.push({ type: 'cc', cc: 39, value: Math.max(0, Math.min(127, Math.round(((d.quantizer.steps ?? 220) - 100) / 4))) });
+            }
+        } else {
+            if (d.synthDeepParams) {
+                setSynthDeepParams(d.synthDeepParams);
+                const engIdx = typeof d.activeSlotIdx === 'number'
+                    ? (cfg.slots?.[Math.min(d.activeSlotIdx, activeSlotCount - 1)]?.engine ?? activeEngine.index)
+                    : activeEngine.index;
+                const engDef = synthEngines.find((e) => e.index === engIdx) || activeEngine;
+                const engSaved = d.synthDeepParams[`synth-${engDef.index}`] || {};
+                const engCcBase = engDef.ccBase ?? (engDef.index < 2 ? 40 + engDef.index * 4 : 90 + (engDef.index - 2) * 4);
+                engDef.params.forEach((p, idx) => {
+                    const val = engSaved[p.id] ?? p.default;
+                    msgs.push({ type: 'cc', cc: p.cc !== undefined ? p.cc : (engCcBase + idx), value: paramToMidi(p, val) });
+                });
+                [fxBlock1, fxBlock2].forEach((block) => {
+                    const saved = d.synthDeepParams[block.key] || {};
+                    block.params.forEach((p, idx) => {
+                        const val = saved[p.id] ?? p.default;
+                        msgs.push({ type: 'cc', cc: p.cc !== undefined ? p.cc : (block.ccBase + idx), value: paramToMidi(p, val) });
+                    });
+                });
+            }
+            if (d.synthFx) {
+                setSynthConfig((prev) => ({ ...(prev || defaultSynthConfig), ...d.synthFx }));
+                msgs.push({ type: 'cc', cc: 73, value: d.synthFx.fxRouting ?? 0 });
+                msgs.push({ type: 'cc', cc: 64, value: d.synthFx.fx1Bypass ? 127 : 0 });
+                msgs.push({ type: 'cc', cc: 65, value: d.synthFx.fx2Bypass ? 127 : 0 });
+                msgs.push({ type: 'cc', cc: 122, value: d.synthFx.djFilterEnabled ? 127 : 0 });
+                const djCut = d.synthFx.djFilterCutoff ?? 50;
+                msgs.push({ type: 'cc', cc: 123, value: djCut === 50 ? 64 : Math.round((djCut / 100) * 127) });
+                msgs.push({ type: 'cc', cc: 124, value: Math.round(((d.synthFx.djFilterResonance ?? 0) / 100) * 127) });
+            }
+            if (d.globalFilter) {
+                setGlobalFilter((prev) => ({ ...prev, ...d.globalFilter }));
+                msgs.push({ type: 'cc', cc: 71, value: d.globalFilter.model ?? 0 });
+                msgs.push({ type: 'cc', cc: 60, value: d.globalFilter.cutoff ?? 64 });
+                msgs.push({ type: 'cc', cc: 61, value: d.globalFilter.resonance ?? 31 });
+                msgs.push({ type: 'cc', cc: 62, value: d.globalFilter.drive ?? 0 });
+                msgs.push({ type: 'cc', cc: 72, value: d.globalFilter.knobBehavior ?? 0 });
+            }
+            if (d.quantizer) {
+                setQuantizer((prev) => ({ ...prev, ...d.quantizer }));
+                msgs.push({ type: 'cc', cc: 35, value: d.quantizer.enabled ? 127 : 0 });
+                msgs.push({ type: 'cc', cc: 38, value: d.quantizer.mode === 1 ? 127 : 0 });
+                const qIdx = activeCvScales.findIndex((s) => s.mask === d.quantizer.scaleMask);
+                if (qIdx >= 0) {
+                    msgs.push({ type: 'cc', cc: 36, value: Math.ceil((qIdx * 128) / activeCvScales.length) });
+                }
+                msgs.push({ type: 'cc', cc: 37, value: (d.quantizer.root ?? 0) % 12 });
+                msgs.push({ type: 'cc', cc: 39, value: Math.max(0, Math.min(127, Math.round(((d.quantizer.steps ?? 220) - 100) / 4))) });
+            }
+            if (typeof d.internalPitchScale === 'number') {
+                setInternalPitchScale(d.internalPitchScale);
+                msgs.push({ type: 'cc', cc: 88, value: d.internalPitchScale });
+            }
+            if (typeof d.internalPitchRoot === 'number') {
+                setInternalPitchRoot(d.internalPitchRoot);
+                msgs.push({ type: 'cc', cc: 89, value: d.internalPitchRoot % 12 });
+            }
+        }
+
+        if (midi?.isConnected) {
+            setPresetStatus(`Sending ${msgs.length} CCs...`);
+            await sendMidiMessagesPaced(midi, msgs);
+            setPresetStatus(`Loaded "${preset.name}"`);
+        } else {
+            setPresetStatus(`Loaded "${preset.name}" (MIDI offline)`);
+        }
+    };
+
+    const handleSaveOverwritePreset = () => {
+        if (!selectedHudPresetId) {
+            setNewPresetName(`Preset ${targetHudPresets.length + 1}`);
+            setSavingNewPreset(true);
+            return;
+        }
+        const data = captureHudPresetData();
+        setHudPresetsByTarget((prev) => ({
+            ...prev,
+            [firmwareTarget]: (prev[firmwareTarget] || []).map((p) =>
+                p.id === selectedHudPresetId ? { ...p, data } : p
+            )
+        }));
+        setPresetStatus('Saved');
+    };
+
+    const handleSaveNewPreset = () => {
+        const cleanName = newPresetName.trim() || `Preset ${targetHudPresets.length + 1}`;
+        const newPreset = {
+            id: createHudPresetId(),
+            name: cleanName,
+            data: captureHudPresetData()
+        };
+        setHudPresetsByTarget((prev) => ({
+            ...prev,
+            [firmwareTarget]: [...(prev[firmwareTarget] || []), newPreset]
+        }));
+        setSelectedHudPresetId(newPreset.id);
+        setSavingNewPreset(false);
+        setNewPresetName('');
+        setPresetStatus(`Saved "${cleanName}"`);
+    };
+
+    const handleDeletePreset = () => {
+        if (!selectedHudPresetId) {
+            return;
+        }
+        setHudPresetsByTarget((prev) => ({
+            ...prev,
+            [firmwareTarget]: (prev[firmwareTarget] || []).filter((p) => p.id !== selectedHudPresetId)
+        }));
+        setSelectedHudPresetId('');
+        setPresetStatus('Deleted');
+    };
+
+    const handleImportPresetsFile = async (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (!file) {
+            return;
+        }
+        try {
+            const text = await file.text();
+            const imported = parseImportedHudPresets(text, firmwareTarget);
+            if (imported.length === 0) {
+                setPresetStatus('No valid presets in file');
+                return;
+            }
+            setHudPresetsByTarget((prev) => ({
+                ...prev,
+                [firmwareTarget]: [...(prev[firmwareTarget] || []), ...imported]
+            }));
+            setSelectedHudPresetId(imported[0].id);
+            setPresetStatus(`Imported ${imported.length}`);
+        } catch (err) {
+            setPresetStatus(err?.message || 'Import failed');
+        }
+    };
+
     return (
-        <div className={style.hudRoot}>
+        <div className={classNames(style.hudRoot, { [style.hudRootCentered]: isStockTarget })}>
+            <div className={style.hudPresetBar} aria-label="HUD Presets">
+                <div className={style.hudPresetGroup}>
+                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72em', letterSpacing: '0.08em', color: 'var(--text-secondary)' }}>
+                        HUD PRESETS:
+                    </span>
+                    <select
+                        aria-label="Select HUD Preset"
+                        value={selectedHudPresetId}
+                        onChange={(e) => {
+                            const id = e.target.value;
+                            setSelectedHudPresetId(id);
+                            const found = targetHudPresets.find((p) => p.id === id);
+                            if (found) {
+                                applyHudPreset(found);
+                            }
+                        }}
+                    >
+                        <option value="">-- Select Preset ({targetHudPresets.length}) --</option>
+                        {targetHudPresets.map((p) => (
+                            <option key={p.id} value={p.id}>{p.name}</option>
+                        ))}
+                    </select>
+                    {selectedHudPresetId && (
+                        <button
+                            type="button"
+                            className={style.hwButton}
+                            onClick={() => {
+                                const found = targetHudPresets.find((p) => p.id === selectedHudPresetId);
+                                if (found) applyHudPreset(found);
+                            }}
+                            title="Re-send selected preset to module"
+                        >
+                            LOAD
+                        </button>
+                    )}
+                    {presetStatus && (
+                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72em', color: 'var(--text-lcd)' }}>
+                            {presetStatus}
+                        </span>
+                    )}
+                </div>
+
+                <div className={style.hudPresetGroup}>
+                    {savingNewPreset ? (
+                        <>
+                            <input
+                                type="text"
+                                placeholder="Preset name"
+                                value={newPresetName}
+                                onChange={(e) => setNewPresetName(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter') handleSaveNewPreset();
+                                    if (e.key === 'Escape') setSavingNewPreset(false);
+                                }}
+                                style={{ width: '11em', fontSize: '0.78em' }}
+                                autoFocus
+                            />
+                            <button type="button" className={classNames(style.hwButton, style.hwButtonActive)} onClick={handleSaveNewPreset}>
+                                SAVE
+                            </button>
+                            <button type="button" className={style.hwButton} onClick={() => setSavingNewPreset(false)}>
+                                CANCEL
+                            </button>
+                        </>
+                    ) : (
+                        <>
+                            {selectedHudPresetId && (
+                                <button type="button" className={style.hwButton} onClick={handleSaveOverwritePreset} title="Overwrite selected preset">
+                                    SAVE
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                className={style.hwButton}
+                                onClick={() => {
+                                    setNewPresetName(`Preset ${targetHudPresets.length + 1}`);
+                                    setSavingNewPreset(true);
+                                }}
+                                title="Save current HUD state as a new preset"
+                            >
+                                SAVE AS
+                            </button>
+                            {selectedHudPresetId && (
+                                <button type="button" className={style.hwButton} onClick={handleDeletePreset} title="Delete selected preset">
+                                    DEL
+                                </button>
+                            )}
+                            {targetHudPresets.length > 0 && (
+                                <button
+                                    type="button"
+                                    className={style.hwButton}
+                                    onClick={() => exportHudPresetsToFile(targetHudPresets, firmwareTarget)}
+                                    title="Export presets for this firmware as JSON"
+                                >
+                                    EXPORT
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                className={style.hwButton}
+                                onClick={() => presetFileInputRef.current?.click()}
+                                title="Import presets from JSON"
+                            >
+                                IMPORT
+                            </button>
+                            <input
+                                ref={presetFileInputRef}
+                                type="file"
+                                accept=".json,application/json"
+                                style={{ display: 'none' }}
+                                onChange={handleImportPresetsFile}
+                            />
+                        </>
+                    )}
+                </div>
+            </div>
             {/* LEFT COLUMN: CITADEL FACEPLATE (14 KNOBS + SLOTS + ROUTING & FILTER MODE DROPDOWNS) */}
             <section className={style.faceplateShell} aria-label="Citadel Faceplate HUD">
                 <div className={style.faceplateHeader}>
@@ -1399,21 +1853,23 @@ function HudTab() {
                     <div className={style.legendPills}>
                         <span><i className={style.dotWhite} />MAIN</span>
                         <span><i className={style.dotSilver} />SHIFT</span>
-                        <button
-                            type="button"
-                            className={classNames(style.hwButton, style.learnBtn, {
-                                [style.hwButtonActive]: faceplateAssign
-                            })}
-                            onClick={() => {
-                                setFaceplateAssign((prev) => !prev);
-                                setLearnSection(null);
-                                setLearningKey(null);
-                                setLearningTriggerKey(null);
-                            }}
-                            title="Assign physical module knob targets (persists on module)"
-                        >
-                            {faceplateAssign ? 'DONE' : 'ASSIGN'}
-                        </button>
+                        {!isStockTarget && (
+                            <button
+                                type="button"
+                                className={classNames(style.hwButton, style.learnBtn, {
+                                    [style.hwButtonActive]: faceplateAssign
+                                })}
+                                onClick={() => {
+                                    setFaceplateAssign((prev) => !prev);
+                                    setLearnSection(null);
+                                    setLearningKey(null);
+                                    setLearningTriggerKey(null);
+                                }}
+                                title="Assign physical module knob targets (persists on module)"
+                            >
+                                {faceplateAssign ? 'DONE' : 'ASSIGN'}
+                            </button>
+                        )}
                         <button
                             type="button"
                             className={classNames(style.hwButton, style.learnBtn, {
@@ -1446,7 +1902,7 @@ function HudTab() {
                                     tagTone="shift"
                                     capTone="silver"
                                     label={row.shift.label}
-                                    labelNode={renderAssignSelect(row.shift.slotIdx)}
+                                    labelNode={!isStockTarget ? renderAssignSelect(row.shift.slotIdx) : null}
                                     value={panelValues[row.shift.key]}
                                     defaultValue={64}
                                     accentColor="#c0c6d0"
@@ -1461,7 +1917,7 @@ function HudTab() {
                                     tagTone="main"
                                     capTone="white"
                                     label={row.main.label}
-                                    labelNode={renderAssignSelect(row.main.slotIdx)}
+                                    labelNode={!isStockTarget ? renderAssignSelect(row.main.slotIdx) : null}
                                     value={panelValues[row.main.key]}
                                     defaultValue={64}
                                     accentColor="#f4f5f7"
@@ -1480,8 +1936,8 @@ function HudTab() {
                             tag={formatPanelTag('pot4_main', 'P4 · MAIN', isFaceplateLearn)}
                             tagTone="main"
                             capTone="white"
-                            label={isFxWizard ? getFxWizardTargetLabel(2) : getTargetLabel(2)}
-                            labelNode={renderAssignSelect(2)}
+                            label={stockConfig ? stockConfig.panel.pot4_main.label : (isFxWizard ? getFxWizardTargetLabel(2) : getTargetLabel(2))}
+                            labelNode={!isStockTarget ? renderAssignSelect(2) : null}
                             value={panelValues.pot4_main}
                             defaultValue={64}
                             accentColor="#f4f5f7"
@@ -1495,8 +1951,8 @@ function HudTab() {
                             tag={formatPanelTag('pot4_shift', 'P4 · SHIFT', isFaceplateLearn)}
                             tagTone="shift"
                             capTone="silver"
-                            label={isFxWizard ? getFxWizardTargetLabel(6) : getTargetLabel(6)}
-                            labelNode={renderAssignSelect(6)}
+                            label={stockConfig ? stockConfig.panel.pot4_shift.label : (isFxWizard ? getFxWizardTargetLabel(6) : getTargetLabel(6))}
+                            labelNode={!isStockTarget ? renderAssignSelect(6) : null}
                             value={panelValues.pot4_shift}
                             defaultValue={64}
                             accentColor="#c0c6d0"
@@ -1516,7 +1972,7 @@ function HudTab() {
                                     tagTone="main"
                                     capTone="white"
                                     label={row.main.label}
-                                    labelNode={renderAssignSelect(row.main.slotIdx)}
+                                    labelNode={!isStockTarget ? renderAssignSelect(row.main.slotIdx) : null}
                                     value={panelValues[row.main.key]}
                                     defaultValue={64}
                                     accentColor="#f4f5f7"
@@ -1531,7 +1987,7 @@ function HudTab() {
                                     tagTone="shift"
                                     capTone="silver"
                                     label={row.shift.label}
-                                    labelNode={renderAssignSelect(row.shift.slotIdx)}
+                                    labelNode={!isStockTarget ? renderAssignSelect(row.shift.slotIdx) : null}
                                     value={panelValues[row.shift.key]}
                                     defaultValue={64}
                                     accentColor="#c0c6d0"
@@ -1547,6 +2003,7 @@ function HudTab() {
                 </div>
 
                 {/* Slot Selector Buttons + FX Routing & Filter Knob Mode Dropdowns */}
+                {!isStockTarget && (
                 <div className={style.switchDeck}>
                     <div className={style.switchGroup}>
                         <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72em', color: 'var(--text-secondary)' }}>
@@ -1626,9 +2083,94 @@ function HudTab() {
                         </select>
                     </div>
                 </div>
+                )}
             </section>
 
-            {/* RIGHT COLUMN: ACTIVE EFFECT (FX WIZARD) OR ENGINE + FX 1 & FX 2 (CUSTOM SYNTH) + FILTERS BAR */}
+            {isStockTarget ? (
+                <section className={classNames(style.sectionCard, style.extraStockCard)} aria-label={stockConfig.title}>
+                    <div className={style.sectionHeader}>
+                        <div className={style.sectionTitle}>
+                            <span
+                                className={style.colorPip}
+                                style={{ background: 'var(--accent-primary)' }}
+                            />
+                            <span>{stockConfig.title}</span>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45em' }}>
+                            <button
+                                type="button"
+                                className={classNames(style.hwButton, style.learnBtn, {
+                                    [style.hwButtonCoral]: learnSection === 'extra'
+                                })}
+                                onClick={() => toggleSectionLearn('extra')}
+                                title="Toggle MIDI Learn for extra CCs"
+                            >
+                                {learnSection === 'extra' ? 'DONE' : 'LEARN'}
+                            </button>
+                            {Object.keys(learnedInCcMap).some((k) => k.startsWith(`extra:${firmwareTarget}:`)) && (
+                                <button
+                                    type="button"
+                                    className={classNames(style.hwButton, style.learnBtn)}
+                                    onClick={() => clearLearnPrefixes([`extra:${firmwareTarget}:`])}
+                                    title="Clear learned bindings for extra CCs"
+                                >
+                                    CLEAR
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                className={style.hwButton}
+                                onClick={() => {
+                                    const updates = {};
+                                    stockConfig.extra.forEach((item) => {
+                                        const key = `extra:${firmwareTarget}:${item.id}`;
+                                        updates[key] = item.default;
+                                        if (midi?.isConnected) {
+                                            midi.sendCC(item.cc, item.default);
+                                        }
+                                    });
+                                    setExtraKnobValues((prev) => ({ ...prev, ...updates }));
+                                }}
+                                title="Reset extra CCs to defaults"
+                            >
+                                RESET
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className={style.extraKnobRow}>
+                        {stockConfig.extra.map((item) => {
+                            const learnKey = `extra:${firmwareTarget}:${item.id}`;
+                            const val = extraKnobValues[learnKey] ?? item.default;
+                            return (
+                                <HudKnob
+                                    key={item.id}
+                                    tag={formatDeepTag(learnKey, item.cc, learnSection === 'extra')}
+                                    label={item.label}
+                                    value={val}
+                                    min={0}
+                                    max={127}
+                                    step={1}
+                                    defaultValue={item.default}
+                                    displayValue={`${val}`}
+                                    accentColor="var(--accent-primary)"
+                                    learnMode={learnSection === 'extra'}
+                                    isBound={learnedInCcMap[learnKey] !== undefined}
+                                    isLearning={learningKey === learnKey}
+                                    onLearnClick={() => handleKnobLearnClick(learnKey)}
+                                    onChange={(v) => {
+                                        setExtraKnobValues((prev) => ({ ...prev, [learnKey]: v }));
+                                        if (midi?.isConnected) {
+                                            midi.sendCC(item.cc, v);
+                                        }
+                                    }}
+                                />
+                            );
+                        })}
+                    </div>
+                </section>
+            ) : (
             <div className={style.rightDeck}>
                 {isFxWizard ? (
                     <section className={style.sectionCard} aria-label="Active FX Wizard Effect">
@@ -1801,6 +2343,7 @@ function HudTab() {
                 )}
 
                 {/* 4. UNIFIED PRE-FX & POST-FX DJ FILTER CARD */}
+                {!isStockTarget && (
                 <section className={style.sectionCard} aria-label="Pre-FX and Post-FX Filters">
                     <div className={style.sectionHeader}>
                         <div className={style.sectionTitle}>
@@ -1905,9 +2448,10 @@ function HudTab() {
                                                 : 'LEARN'
                                     }
                                     label="DJ FLT"
-                                    subLabel={isDjFilterEnabled ? 'ON' : 'CC 122'}
-                                    title="Toggle Post-FX Master DJ Filter (CC 122)"
+                                    subLabel={isGranular ? 'GRANULAR OFF' : (isDjFilterEnabled ? 'ON' : 'CC 122')}
+                                    title={isGranular ? 'DJ Filter is disabled on Granular Cloud' : 'Toggle Post-FX Master DJ Filter (CC 122)'}
                                     active={isDjFilterEnabled}
+                                    disabled={isGranular}
                                     accentTone="coral"
                                     learnMode={isFiltersLearn}
                                     isBound={Boolean(learnedTriggerMap[djToggleTrigKey])}
@@ -2041,6 +2585,7 @@ function HudTab() {
                         )}
                     </div>
                 </section>
+                )}
 
                 {/* 5. QUANTIZER & SCALES CARD */}
                 <section className={style.sectionCard} aria-label="Quantizer and Scales">
@@ -2155,7 +2700,7 @@ function HudTab() {
                                 }}
                             />
                         </label>
-                        {!isFxWizard && (
+                        {!isFxWizard && !isStockTarget && (
                             <>
                                 <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2em', fontSize: '0.78em' }}>
                                     <span style={{ opacity: 0.7, color: 'var(--accent-secondary)' }}>Synth Scale (CC 88)</span>
@@ -2197,6 +2742,7 @@ function HudTab() {
                     </div>
                 </section>
             </div>
+            )}
         </div>
     );
 }

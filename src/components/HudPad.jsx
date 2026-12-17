@@ -10,6 +10,7 @@ function HudPad({
     subLabel,
     title,
     active = false,
+    disabled = false,
     isOffPad = false,
     accentTone = 'teal',
     learnMode = false,
@@ -55,6 +56,7 @@ function HudPad({
                 <button
                     type="button"
                     aria-pressed={active}
+                    disabled={disabled}
                     className={classNames(style.padCap, {
                         [style.padCapActive]: active && !isOffPad && accentTone === 'teal',
                         [style.padCapCoralActive]: active && !isOffPad && accentTone === 'coral',

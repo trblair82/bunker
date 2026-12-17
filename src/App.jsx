@@ -70,6 +70,7 @@ function App() {
     const currentTab = visibleTabs.find((t) => t.id === studio.activeTab) || visibleTabs[0];
     const ActiveTabComponent = currentTab.Component;
     const isHud = currentTab.id === 'hud';
+    const isStockTarget = studio.firmwareTarget === 'wave-bard' || studio.firmwareTarget === 'alchemist';
 
     const activeFirmware = studio.firmware || firmwares.find((x) => x.default);
     const targetFw = firmwares.find((x) => x.target === studio.firmwareTarget) || activeFirmware;
@@ -353,7 +354,7 @@ function App() {
                     )}
                     {isHud && <AudioScope skin={skin} />}
 
-                    {!isHud && studio.hasUnsavedBuildChanges && (
+                    {!isStockTarget && (currentTab.id === 'main' || currentTab.id === 'scales-rhythms') && studio.hasUnsavedBuildChanges && (
                         <div
                             style={{
                                 display: 'flex',
@@ -371,7 +372,7 @@ function App() {
                             }}
                         >
                             <span>
-                                Controls changed since your last UF2 build — rebuild to update the module, or revert to match what&apos;s on your Citadel.
+                                Selections changed since your last UF2 build — rebuild to update the module, or revert to match what&apos;s on your Citadel.
                             </span>
                             <Button
                                 label="Revert to Last Build"
@@ -399,20 +400,8 @@ function App() {
                     </div>
                 )}
 
-                {!isHud && (
+                {!isHud && !isStockTarget && (
                     <div className={style.actions}>
-                        <Button
-                            label="SAVE DRAFT"
-                            onClick={fileOperations.saveCurrentWorkFile}
-                        />
-                        <FilePickerButton
-                            buttonProps={{ label: 'LOAD UF2 / DRAFT' }}
-                            accept={`.${workfileExtension},.uf2`}
-                            onChange={(files) => {
-                                const file = files ? files[0] : null;
-                                fileOperations.loadFile(file);
-                            }}
-                        />
                         {res && (res.flashUsed > res.flashTotal || (res.ramStaticUsed + res.ramPoolUsed) > res.ramTotal || res.fastcodeUsed > res.fastcodeTotal) && (
                             <div style={{ color: 'var(--accent-danger)', fontSize: '0.8em', fontWeight: 700 }}>
                                 BUILD BLOCKED: Resource budget exceeded!

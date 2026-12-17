@@ -319,7 +319,7 @@ function CustomSynthMain() {
             {(() => {
                 const isGranularPairAllowed = (a, b) =>
                     !(a !== 0 && a === b) &&
-                    !((a === 2 && b !== 0 && b !== 5) || (b === 2 && a !== 0 && a !== 5));
+                    !((a === 2 && b !== 0) || (b === 2 && a !== 0));
                 const gFx1 = (cfg.granularFx1 ?? 4) === 1 ? 4 : (cfg.granularFx1 ?? 4);
                 const gFx2 = (cfg.granularFx2 ?? 3) === 1 ? 0 : (cfg.granularFx2 ?? 3);
                 const gFx1Options = synthFxOptions.filter((f) => isGranularPairAllowed(f.index, gFx2));

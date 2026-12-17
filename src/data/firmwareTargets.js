@@ -3,7 +3,7 @@
 import HudTab from '../components/tabs/HudTab';
 import MainTab from '../components/tabs/MainTab';
 import ScalesRhythmsTab from '../components/tabs/ScalesRhythmsTab';
-import PanelMapTab from '../components/tabs/PanelMapTab';
+import LocalUf2Tab from '../components/tabs/LocalUf2Tab';
 
 /**
  * Firmware target registry + per-target tabs.
@@ -16,19 +16,7 @@ export const firmwareTargets = [
         tabs: [
             { id: 'hud', label: 'HUD', Component: HudTab },
             { id: 'main', label: 'Main', Component: MainTab },
-            { id: 'scales-rhythms', label: 'Scales & Rhythms', Component: ScalesRhythmsTab },
-            { id: 'panel-map', label: 'Panel Map', Component: PanelMapTab }
-        ]
-    },
-    {
-        id: 'wave-bard',
-        label: 'Wave Bard',
-        description: 'Sample player & recorder (Main tab placeholder)',
-        tabs: [
-            { id: 'hud', label: 'HUD', Component: HudTab },
-            { id: 'main', label: 'Main', Component: MainTab },
-            { id: 'scales-rhythms', label: 'Scales & Rhythms', Component: ScalesRhythmsTab },
-            { id: 'panel-map', label: 'Panel Map', Component: PanelMapTab }
+            { id: 'scales-rhythms', label: 'Scales & Rhythms', Component: ScalesRhythmsTab }
         ]
     },
     {
@@ -38,8 +26,25 @@ export const firmwareTargets = [
         tabs: [
             { id: 'hud', label: 'HUD', Component: HudTab },
             { id: 'main', label: 'Main', Component: MainTab },
-            { id: 'scales-rhythms', label: 'Scales & Rhythms', Component: ScalesRhythmsTab },
-            { id: 'panel-map', label: 'Panel Map', Component: PanelMapTab }
+            { id: 'scales-rhythms', label: 'Scales & Rhythms', Component: ScalesRhythmsTab }
+        ]
+    },
+    {
+        id: 'wave-bard',
+        label: 'Wave Bard',
+        description: 'Bastl Wave Bard MIDI HUD + local UF2 flasher',
+        tabs: [
+            { id: 'hud', label: 'HUD', Component: HudTab },
+            { id: 'flash-uf2', label: 'Flash Local UF2', Component: LocalUf2Tab }
+        ]
+    },
+    {
+        id: 'alchemist',
+        label: 'Alchemist',
+        description: 'Bastl Alchemist MIDI HUD + local UF2 flasher',
+        tabs: [
+            { id: 'hud', label: 'HUD', Component: HudTab },
+            { id: 'flash-uf2', label: 'Flash Local UF2', Component: LocalUf2Tab }
         ]
     }
 ];
