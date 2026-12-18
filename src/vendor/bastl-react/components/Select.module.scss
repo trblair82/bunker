@@ -4,25 +4,30 @@
 @use "@bastl-react/styles-base" as *;
 
 .select {
-    background-color: transparent;
-    color: #fff;
+    background-color: var(--bg-recessed, #0e1218);
+    color: var(--text-primary, #e6edf5);
     appearance: none;
     font-family: $font-family;
-    font-size: 1rem;
+    font-size: 0.92rem;
     cursor: pointer;
-    border: $border-width solid #fff;
-    border-radius: $border-radius;
+    border: 1px solid var(--border-light, #232b38);
+    border-radius: var(--radius-control, 8px);
+    box-shadow: var(--shadow-recessed);
     text-transform: none;
-    padding: 0.25em 2.5em 0.25em 0.4em;
+    padding: 0.38em 2.4em 0.38em 0.7em;
     font-weight: inherit;
     background-image: url("bastl-react/assets/dropdown.svg");
-    background-position: top 50% right 0.5em;
-    background-size: 0.8em 0.8em;
+    background-position: top 50% right 0.6em;
+    background-size: 0.75em 0.75em;
     background-repeat: no-repeat;
-    border-radius: 0;
+    transition: border-color 0.15s ease;
+
+    &:hover {
+        border-color: var(--border-accent, rgba(45, 212, 191, 0.55));
+    }
 
     &:focus {
         outline: none;
-        box-shadow: none;
+        border-color: var(--accent-primary, #2dd4bf);
     }
 }

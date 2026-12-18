@@ -884,3 +884,75 @@ export function FxMageHeaderLogo() {
         </div>
     );
 }
+
+export function ScalesRhythmsHeaderLogo() {
+    const uid = useId().replace(/:/g, '');
+    return (
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.7em', flexWrap: 'wrap', justifyContent: 'center' }}>
+            {/* Musical Note + Step Sequencer Matrix Emblem */}
+            <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true" style={{ flexShrink: 0 }}>
+                <defs>
+                    <linearGradient id={`sr-grad-${uid}`} x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#2dd4bf" />
+                        <stop offset="50%" stopColor="#38bdf8" />
+                        <stop offset="100%" stopColor="#c084fc" />
+                    </linearGradient>
+                </defs>
+                <rect x="2" y="2" width="32" height="32" rx="7" fill="#090d14" stroke={`url(#sr-grad-${uid})`} strokeWidth="1.6" />
+                {/* Sequencer step bars along bottom */}
+                <rect x="6.5" y="24" width="4" height="5" rx="1" fill="#2dd4bf" />
+                <rect x="12.5" y="21" width="4" height="8" rx="1" fill="#38bdf8" />
+                <rect x="18.5" y="25" width="4" height="4" rx="1" fill="#c084fc" opacity="0.7" />
+                <rect x="24.5" y="20" width="4" height="9" rx="1" fill="#c084fc" />
+                {/* Beamed eighth-note glyph */}
+                <circle cx="12" cy="16.5" r="2.6" fill="#ccfbf1" />
+                <circle cx="23" cy="14.5" r="2.6" fill="#e9d5ff" />
+                <path
+                    d="M 14.3 16.5 L 14.3 8.5 L 25.3 6.8 L 25.3 14.5"
+                    fill="none"
+                    stroke={`url(#sr-grad-${uid})`}
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                />
+            </svg>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1.15 }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5em' }}>
+                    <span
+                        style={{
+                            display: 'inline-block',
+                            fontFamily: 'var(--font-display, var(--font-ui))',
+                            fontSize: '1.45em',
+                            fontWeight: 800,
+                            letterSpacing: '0.09em',
+                            backgroundImage: 'linear-gradient(90deg, #ccfbf1 0%, #2dd4bf 38%, #38bdf8 68%, #c084fc 100%)',
+                            backgroundClip: 'text',
+                            WebkitBackgroundClip: 'text',
+                            color: 'transparent',
+                            WebkitTextFillColor: 'transparent'
+                        }}
+                    >
+                        SCALES &amp; RHYTHMS
+                    </span>
+                    <span
+                        style={{
+                            fontFamily: 'var(--font-mono)',
+                            fontSize: '0.72em',
+                            fontWeight: 700,
+                            padding: '0.15em 0.45em',
+                            borderRadius: '4px',
+                            color: '#38bdf8',
+                            border: '1px solid rgba(56, 189, 248, 0.4)',
+                            background: 'rgba(56, 189, 248, 0.12)'
+                        }}
+                    >
+                        SEQ-64
+                    </span>
+                </div>
+                <span style={{ fontSize: '0.78em', color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
+                    Pattern Generator · Custom Scales · MIDI Scale Bank
+                </span>
+            </div>
+        </div>
+    );
+}

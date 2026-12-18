@@ -4,11 +4,49 @@ import { useContext } from 'react';
 import PropTypes from 'prop-types';
 import Select from '@bastl-react/components/Select';
 import Button from '@bastl-react/components/Button';
+import classNames from 'classnames';
 import { StudioContext } from '../../StudioContext';
 import { cvScales, defaultSlots, effects, noteNames, apc64Scales } from '../../data/effects';
 import { defaultSynthConfig, fxRoutingOptions, maxSynthSlots, synthEngines, synthFxOptions } from '../../data/synthEngines';
-import { ArtificerHeaderLogo, FxMageHeaderLogo } from '../FxLogos';
+import { ArtificerHeaderLogo, FxMageHeaderLogo, PanelScrew } from '../FxLogos';
 import styles from './StudioTabs.module.scss';
+
+function renderCornerScrews() {
+    return (
+        <>
+            <PanelScrew theme="steel" className={classNames(styles.panelScrew, styles.screwTl)} />
+            <PanelScrew theme="steel" className={classNames(styles.panelScrew, styles.screwTr)} />
+            <PanelScrew theme="steel" className={classNames(styles.panelScrew, styles.screwBl)} />
+            <PanelScrew theme="steel" className={classNames(styles.panelScrew, styles.screwBr)} />
+        </>
+    );
+}
+
+function LedColorPicker({ color, onChange, title }) {
+    return (
+        <label className={styles.ledPickerLabel} title={title}>
+            <span
+                className={styles.ledJewel}
+                style={{
+                    background: `radial-gradient(circle at 32% 28%, #ffffff 0%, ${color} 42%, color-mix(in srgb, ${color} 45%, #05070b) 100%)`,
+                    boxShadow: `0 0 10px ${color}, inset 0 -2px 3px rgba(0, 0, 0, 0.55)`
+                }}
+            />
+            <input
+                className={styles.ledInputHidden}
+                type="color"
+                value={color}
+                onChange={(e) => onChange(e.target.value)}
+            />
+        </label>
+    );
+}
+
+LedColorPicker.propTypes = {
+    color: PropTypes.string.isRequired,
+    onChange: PropTypes.func.isRequired,
+    title: PropTypes.string
+};
 
 function CvOutQuantizerSection() {
     const { midi, quantizer, setQuantizer } = useContext(StudioContext);
@@ -41,6 +79,7 @@ function CvOutQuantizerSection() {
 
     return (
         <section className={styles.card}>
+            {renderCornerScrews()}
             <div className={styles.cardHeader}>
                 <h3 className={styles.cardTitle}>CV Out Quantizer</h3>
             </div>
@@ -113,11 +152,13 @@ function FxWizardMain() {
 
     return (
         <div>
-            <div className={styles.firmwareBanner}>
+            <div className={classNames(styles.firmwareBanner, styles.firmwareBannerFxMage)}>
+                {renderCornerScrews()}
                 <FxMageHeaderLogo />
             </div>
             <div className={styles.grid}>
                 <section className={styles.card}>
+                    {renderCornerScrews()}
                     <div className={styles.cardHeader}>
                         <h3 className={styles.cardTitle}>Mode Knob Slots</h3>
                         <Button
@@ -139,12 +180,10 @@ function FxWizardMain() {
                                 onChange={(v) => updateSlot(i, { effect: Number(v) })}
                                 options={effects.map((e) => ({ value: e.index, label: e.name }))}
                             />
-                            <input
-                                className={styles.colorInput}
-                                type="color"
+                            <LedColorPicker
                                 title="LED color"
-                                value={slot.color || effect.color}
-                                onChange={(e) => updateSlot(i, { color: e.target.value })}
+                                color={slot.color || effect.color}
+                                onChange={(val) => updateSlot(i, { color: val })}
                             />
                             {slot.color && (
                                 <button
@@ -169,6 +208,7 @@ function FxWizardMain() {
 function PlaceholderMain({ title, details }) {
     return (
         <section className={styles.card}>
+            {renderCornerScrews()}
             <div className={styles.cardHeader}>
                 <h3 className={styles.cardTitle}>{title}</h3>
             </div>
@@ -199,11 +239,14 @@ function CustomSynthMain() {
 
     return (
         <div>
-            <div className={styles.firmwareBanner}>
+            <div className={classNames(styles.firmwareBanner, styles.firmwareBannerArtificer)}>
+                {renderCornerScrews()}
                 <ArtificerHeaderLogo />
             </div>
             <div className={styles.grid}>
+                <div className={styles.stack}>
                 <section className={styles.card}>
+                    {renderCornerScrews()}
                     <div className={styles.cardHeader}>
                         <h3 className={styles.cardTitle}>Synth Engine Slots</h3>
                     <div className={styles.headerControls}>
@@ -240,12 +283,10 @@ function CustomSynthMain() {
                                     onChange={(val) => updateSlot(idx, { engine: Number(val) })}
                                     options={synthEngines.map((e) => ({ value: e.index, label: e.name }))}
                                 />
-                                <input
-                                    className={styles.colorInput}
-                                    type="color"
-                                    value={effectiveColor}
+                                <LedColorPicker
+                                    color={effectiveColor}
                                     title="LED color for this slot"
-                                    onChange={(e) => updateSlot(idx, { color: e.target.value })}
+                                    onChange={(val) => updateSlot(idx, { color: val })}
                                 />
                                 {slot.color && (
                                     <button
@@ -260,10 +301,14 @@ function CustomSynthMain() {
                         );
                     })}
                 </div>
-            </section>
+                </section>
+
+                <CvOutQuantizerSection />
+            </div>
 
             <div className={styles.stack}>
                 <section className={styles.card}>
+                    {renderCornerScrews()}
                     <div className={styles.cardHeader}>
                         <h3 className={styles.cardTitle}>Post-Synth FX Chain (2 Slots)</h3>
                     </div>
@@ -332,6 +377,7 @@ function CustomSynthMain() {
                 </section>
 
                 <section className={styles.card}>
+                    {renderCornerScrews()}
                     <div className={styles.cardHeader}>
                         <h3 className={styles.cardTitle}>Granular Cloud FX Override (2 Slots)</h3>
                     </div>
@@ -384,8 +430,6 @@ function CustomSynthMain() {
                         );
                     })()}
                 </section>
-
-                <CvOutQuantizerSection />
             </div>
             </div>
         </div>

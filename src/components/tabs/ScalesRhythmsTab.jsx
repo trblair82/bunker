@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 import { useContext, useState } from 'react';
+import classNames from 'classnames';
 import Button from '@bastl-react/components/Button';
 import Selector from '@bastl-react/components/Selector';
 import RhythmsEditor from '@bastl-react/components/RhythmsEditor';
@@ -10,7 +11,19 @@ import { fxWizardRhythms } from '../../data/rhythms';
 import { apc64Scales } from '../../data/effects';
 import { sequencerLengths } from '@bastl-react/data/sequencer';
 import { sharedScales } from '@bastl-react/data/scales';
+import { PanelScrew, ScalesRhythmsHeaderLogo } from '../FxLogos';
 import styles from './StudioTabs.module.scss';
+
+function renderCornerScrews() {
+    return (
+        <>
+            <PanelScrew theme="steel" className={classNames(styles.panelScrew, styles.screwTl)} />
+            <PanelScrew theme="steel" className={classNames(styles.panelScrew, styles.screwTr)} />
+            <PanelScrew theme="steel" className={classNames(styles.panelScrew, styles.screwBl)} />
+            <PanelScrew theme="steel" className={classNames(styles.panelScrew, styles.screwBr)} />
+        </>
+    );
+}
 
 const defaultScales = apc64Scales.map((s, idx) => ({
     id: `scale-${idx}`,
@@ -41,9 +54,15 @@ function ScalesRhythmsTab() {
     const [previewedScaleIdx, setPreviewedScaleIdx] = useState(null);
 
     return (
-        <div className={styles.grid}>
-            <section className={styles.card}>
-                <div className={styles.cardHeader}>
+        <div>
+            <div className={classNames(styles.firmwareBanner, styles.firmwareBannerArtificer)}>
+                {renderCornerScrews()}
+                <ScalesRhythmsHeaderLogo />
+            </div>
+            <div className={styles.grid}>
+                <section className={styles.card}>
+                    {renderCornerScrews()}
+                    <div className={styles.cardHeader}>
                     <h3 className={styles.cardTitle}>Rhythms &amp; Sequencer</h3>
                 </div>
                 <p className={styles.cardDesc}>
@@ -73,6 +92,7 @@ function ScalesRhythmsTab() {
             </section>
 
             <section className={styles.card}>
+                {renderCornerScrews()}
                 <div className={styles.cardHeader}>
                     <h3 className={styles.cardTitle}>MIDI Scale Bank (CC 36)</h3>
                 </div>
@@ -120,6 +140,7 @@ function ScalesRhythmsTab() {
                     })}
                 </ol>
             </section>
+            </div>
 
             <RhythmsEditor
                 isOpen={rhythmsOpen}
