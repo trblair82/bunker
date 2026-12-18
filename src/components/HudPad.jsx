@@ -20,9 +20,7 @@ function HudPad({
     onLearnClick
 }) {
     const handleActivate = () => {
-        if (learnMode) {
-            onLearnClick?.();
-        } else {
+        if (!learnMode) {
             onPress();
         }
     };

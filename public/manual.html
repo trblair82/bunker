@@ -681,6 +681,9 @@
                 <li><strong>LEARN (Per-Section MIDI Learn):</strong> Every section (Faceplate, Engine, FX 1/2, Filters, Audio In) has its own <strong>LEARN</strong> button. Click <strong>LEARN</strong>, click a target knob or pad in Bunker, then move a knob or hit a pad on your external MIDI controller (APC64, Launchpad, fader box, etc.) to bind it. Click <strong>CLEAR</strong> to remove learned bindings.</li>
                 <li><strong>DEFAULTS (FX Mage):</strong> Resets the active effect's deep parameters back to factory defaults and pushes them to the module.</li>
             </ul>
+            <div class="callout">
+                <strong>USB MIDI &amp; TRS Bridge Workflow:</strong> HUD MIDI Learn is a browser-side WebMIDI translator saved in your browser's <code>localStorage</code> (not stored on the module for standalone TRS MIDI without Bunker). However, if you want to run Citadel on Eurorack power with <strong>no USB cable plugged into Citadel</strong>, you can select a controller/interface with a TRS/DIN MIDI Out (like an APC64) in Bunker's <strong>MIDI</strong> dropdown and cable its MIDI Out to Citadel's TRS MIDI In for one-way control &amp; MIDI Learn translation. For completely computer-free TRS MIDI, use the native fixed CC map (Section 13) or Bastl's hardware MIDI Learn (<code>BANK + SHIFT</code>).
+            </div>
         </section>
 
         <!-- 10. PRESETS & SCOPE -->

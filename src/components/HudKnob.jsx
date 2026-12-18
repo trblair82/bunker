@@ -149,7 +149,6 @@ function HudKnob({
 
     const handlePointerDown = (e) => {
         if (learnMode) {
-            onLearnClick?.();
             return;
         }
         if (e.button !== 0 && e.pointerType === 'mouse') {
