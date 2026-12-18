@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bunker — User Manual | AD Harmonics</title>
+    <style>
+        :root {
+            --bg-page: #070a0f;
+            --bg-card: #0e141e;
+            --bg-card-alt: #121a27;
+            --border: rgba(148, 163, 184, 0.22);
+            --border-teal: rgba(45, 212, 191, 0.35);
+            --text: #e2e8f0;
+            --text-muted: #94a3b8;
+            --teal: #2dd4bf;
+            --coral: #e07a6c;
+            --sky: #38bdf8;
+            --purple: #c084fc;
+            --amber: #f59e0b;
+            --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+
+        * { box-sizing: border-box; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            margin: 0;
+            background: radial-gradient(circle at top center, #111c2d 0%, var(--bg-page) 60%);
+            color: var(--text);
+            font-family: var(--font-ui);
+            line-height: 1.62;
+            padding: 2rem 1.25rem 4rem;
+        }
+
+        .container {
+            max-width: 1060px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .hero {
+            background: linear-gradient(155deg, rgba(20, 30, 46, 0.96), rgba(9, 13, 20, 0.98));
+            border: 1px solid var(--border-teal);
+            border-radius: 14px;
+            padding: 1.75rem 2rem;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 28px rgba(45, 212, 191, 0.08);
+            margin-bottom: 1.5rem;
+        }
+
+        .hero-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.9rem;
+            flex-wrap: wrap;
+        }
+
+        .brand-badge {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            letter-spacing: 0.08em;
+            color: var(--teal);
+            border: 1px solid var(--border-teal);
+            background: rgba(45, 212, 191, 0.1);
+            padding: 0.3rem 0.65rem;
+            border-radius: 6px;
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: var(--text);
+            background: #172131;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0.52rem 0.9rem;
+            cursor: pointer;
+            text-decoration: none;
+            transition: border-color 0.15s, background 0.15s;
+        }
+
+        .btn:hover {
+            border-color: var(--teal);
+            background: #1d2a3d;
+        }
+
+        .btn-primary {
+            color: #041311;
+            background: var(--teal);
+            border-color: var(--teal);
+        }
+
+        .btn-primary:hover {
+            background: #5eead4;
+        }
+
+        .hero-sub {
+            margin: 0.9rem 0 0;
+            color: var(--text-muted);
+            font-size: 0.96rem;
+        }
+
+        /* Jump-to-Contents Start Page */
+        .toc-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem 1.75rem;
+            margin-bottom: 1.75rem;
+        }
+
+        .toc-card h2 {
+            margin-top: 0;
+            font-size: 1.05rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--teal);
+            font-family: var(--font-mono);
+        }
+
+        .toc-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 0.65rem;
+            margin-top: 0.9rem;
+        }
+
+        .toc-link {
+            display: flex;
+            flex-direction: column;
+            gap: 0.15rem;
+            padding: 0.65rem 0.85rem;
+            border-radius: 8px;
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border);
+            color: var(--text);
+            text-decoration: none;
+            transition: border-color 0.15s, transform 0.12s;
+        }
+
+        .toc-link:hover {
+            border-color: var(--teal);
+            transform: translateY(-1px);
+        }
+
+        .toc-link strong {
+            font-size: 0.88rem;
+            color: #f8fafc;
+        }
+
+        .toc-link span {
+            font-size: 0.76rem;
+            color: var(--text-muted);
+        }
+
+        /* Sections */
+        section.doc-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem 1.75rem;
+            margin-bottom: 1.25rem;
+        }
+
+        section.doc-section h2 {
+            margin-top: 0;
+            font-size: 1.22rem;
+            color: #f8fafc;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.45rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        section.doc-section h3 {
+            margin: 1.25rem 0 0.45rem;
+            font-size: 0.98rem;
+            color: var(--teal);
+        }
+
+        .top-jump {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            border: 1px solid var(--border);
+            padding: 0.18rem 0.5rem;
+            border-radius: 4px;
+        }
+
+        .top-jump:hover {
+            color: var(--teal);
+            border-color: var(--teal);
+        }
+
+        p, li { color: #cbd5e1; font-size: 0.92rem; }
+        ul, ol { padding-left: 1.3rem; }
+        li { margin-bottom: 0.35rem; }
+
+        code {
+            font-family: var(--font-mono);
+            font-size: 0.84em;
+            color: #99f6e4;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            padding: 0.1rem 0.35rem;
+            border-radius: 4px;
+        }
+
+        .callout {
+            background: rgba(45, 212, 191, 0.08);
+            border-left: 3px solid var(--teal);
+            padding: 0.75rem 1rem;
+            border-radius: 0 8px 8px 0;
+            margin: 0.85rem 0;
+            font-size: 0.9rem;
+        }
+
+        .callout-warn {
+            background: rgba(245, 158, 11, 0.09);
+            border-left-color: var(--amber);
+        }
+
+        .callout-coral {
+            background: rgba(224, 122, 108, 0.1);
+            border-left-color: var(--coral);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0.75rem 0;
+            font-size: 0.86rem;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 0.55rem 0.7rem;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+
+        th {
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--teal);
+            background: rgba(15, 23, 42, 0.55);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 0.9rem;
+        }
+
+        .mini-card {
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.85rem 1rem;
+        }
+
+        .mini-card h4 {
+            margin: 0 0 0.35rem;
+            font-size: 0.92rem;
+            color: #f8fafc;
+        }
+
+        footer.doc-footer {
+            margin-top: 2rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid var(--border);
+            text-align: center;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+
+        @media print {
+            body {
+                background: #ffffff;
+                color: #0f172a;
+                padding: 0;
+            }
+            .hero, .toc-card, section.doc-section, .mini-card {
+                background: #ffffff;
+                color: #0f172a;
+                border-color: #cbd5e1;
+                box-shadow: none;
+            }
+            p, li, td, .hero-sub, .toc-link span { color: #1e293b; }
+            h2, h3, h4, .toc-link strong { color: #0f172a !important; }
+            th { background: #f1f5f9; color: #0f172a; }
+            code { color: #0f172a; background: #f1f5f9; border-color: #cbd5e1; }
+            .hero-actions, .top-jump { display: none; }
+            section.doc-section { break-inside: avoid-page; }
+        }
+    </style>
+</head>
+<body id="top">
+    <div class="container">
+
+        <!-- HERO HEADER WITH BUNKER LOGO -->
+        <header class="hero">
+            <div class="hero-top">
+                <div class="brand">
+                    <!-- Reinforced Stone-Block Bunker Emblem (exact match to BunkerBrandHeader) -->
+                    <svg width="46" height="38" viewBox="0 0 46 38" aria-hidden="true" style="flex-shrink:0;">
+                        <defs>
+                            <linearGradient id="bnk-stone" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#f1f5f9" />
+                                <stop offset="45%" stop-color="#94a3b8" />
+                                <stop offset="100%" stop-color="#334155" />
+                            </linearGradient>
+                            <linearGradient id="bnk-roof" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#f8fafc" />
+                                <stop offset="100%" stop-color="#64748b" />
+                            </linearGradient>
+                            <linearGradient id="bnk-slit" x1="0" y1="0" x2="1" y2="0">
+                                <stop offset="0%" stop-color="#2dd4bf" />
+                                <stop offset="55%" stop-color="#38bdf8" />
+                                <stop offset="100%" stop-color="#c084fc" />
+                            </linearGradient>
+                            <mask id="bnk-ico-mask">
+                                <rect x="0" y="0" width="46" height="38" fill="#ffffff" />
+                                <g stroke="#000000" stroke-linecap="round" opacity="0.75">
+                                    <line x1="11" y1="6" x2="9" y2="14" stroke-width="0.9" />
+                                    <line x1="33" y1="7" x2="35" y2="13" stroke-width="0.85" />
+                                    <line x1="18" y1="26" x2="16" y2="35" stroke-width="0.8" />
+                                </g>
+                            </mask>
+                        </defs>
+                        <g mask="url(#bnk-ico-mask)">
+                            <polygon points="7,5 19,5 18.5,12.5 3,12.5" fill="url(#bnk-roof)" stroke="#090d14" stroke-width="1" stroke-linejoin="round" />
+                            <polygon points="20.4,5 25.6,5 26,12.5 20,12.5" fill="url(#bnk-roof)" stroke="#090d14" stroke-width="1" stroke-linejoin="round" />
+                            <polygon points="27,5 39,5 43,12.5 27.5,12.5" fill="url(#bnk-roof)" stroke="#090d14" stroke-width="1" stroke-linejoin="round" />
+                            <polygon points="4,14 14.5,14 14.5,22.5 3.2,22.5" fill="url(#bnk-stone)" stroke="#090d14" stroke-width="1" stroke-linejoin="round" />
+                            <polygon points="31.5,14 42,14 42.8,22.5 31.5,22.5" fill="url(#bnk-stone)" stroke="#090d14" stroke-width="1" stroke-linejoin="round" />
+                            <rect x="15.8" y="14.6" width="14.4" height="7" rx="1" fill="#07090d" stroke="#090d14" stroke-width="0.9" />
+                            <rect x="17.2" y="16.5" width="11.6" height="3.2" rx="0.8" fill="url(#bnk-slit)" />
+                            <polygon points="3,24 16,24 16,34 2,34" fill="url(#bnk-stone)" stroke="#090d14" stroke-width="1" stroke-linejoin="round" />
+                            <rect x="17.5" y="24" width="11" height="10" rx="0.8" fill="#0b0f17" stroke="#334155" stroke-width="1" />
+                            <polygon points="30,24 43,24 44,34 30,34" fill="url(#bnk-stone)" stroke="#090d14" stroke-width="1" stroke-linejoin="round" />
+                        </g>
+                    </svg>
+
+                    <!-- Fractured Stone-Block Vector Wordmark: BUNKER -->
+                    <svg width="196" height="33" viewBox="0 0 180 30" role="img" aria-label="BUNKER" style="display:block;overflow:visible;">
+                        <defs>
+                            <linearGradient id="stone-fill" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#f8fafc" />
+                                <stop offset="46%" stop-color="#cbd5e1" />
+                                <stop offset="82%" stop-color="#64748b" />
+                                <stop offset="100%" stop-color="#334155" />
+                            </linearGradient>
+                            <mask id="bnk-wear-mask">
+                                <rect x="0" y="0" width="180" height="30" fill="#ffffff" />
+                                <g stroke="#000000" stroke-linecap="round" opacity="0.82">
+                                    <line x1="15" y1="2" x2="12" y2="14" stroke-width="1.05" />
+                                    <line x1="21" y1="16" x2="24" y2="27" stroke-width="0.95" />
+                                    <line x1="36" y1="4" x2="34" y2="18" stroke-width="0.95" />
+                                    <line x1="51" y1="12" x2="54" y2="25" stroke-width="0.9" />
+                                    <line x1="66" y1="3" x2="64" y2="15" stroke-width="1.0" />
+                                    <line x1="80" y1="14" x2="83" y2="27" stroke-width="0.9" />
+                                    <line x1="96" y1="4" x2="94" y2="17" stroke-width="0.95" />
+                                    <line x1="109" y1="17" x2="112" y2="28" stroke-width="0.9" />
+                                    <line x1="126" y1="3" x2="124" y2="16" stroke-width="1.0" />
+                                    <line x1="138" y1="12" x2="141" y2="27" stroke-width="0.85" />
+                                    <line x1="155" y1="3" x2="153" y2="16" stroke-width="0.95" />
+                                    <line x1="168" y1="15" x2="171" y2="27" stroke-width="0.95" />
+                                </g>
+                                <g fill="#000000" opacity="0.72">
+                                    <circle cx="8" cy="7" r="0.7" />
+                                    <circle cx="19" cy="21" r="0.65" />
+                                    <circle cx="41" cy="25" r="0.7" />
+                                    <circle cx="72" cy="9" r="0.65" />
+                                    <circle cx="102" cy="12" r="0.7" />
+                                    <circle cx="133" cy="5" r="0.65" />
+                                    <circle cx="163" cy="9" r="0.7" />
+                                </g>
+                            </mask>
+                            <filter id="stone-shadow" x="-6%" y="-8%" width="112%" height="124%">
+                                <feDropShadow dx="0" dy="1.8" stdDeviation="1.1" flood-color="#000000" flood-opacity="0.85" />
+                            </filter>
+                        </defs>
+                        <g mask="url(#bnk-wear-mask)" fill="url(#stone-fill)" stroke="#090d14" stroke-width="0.75" stroke-linejoin="round" filter="url(#stone-shadow)">
+                            <path d="M 2 2 L 9 2 L 9 13.2 L 2 13.2 Z" />
+                            <path d="M 2 15.2 L 9 15.2 L 9 28 L 2 28 Z" />
+                            <path d="M 10.6 2 L 21 2 L 24 5.5 L 24 10.5 L 21 13.6 L 10.6 13.6 L 10.6 9.6 L 17.5 9.6 L 17.5 6 L 10.6 6 Z" />
+                            <path d="M 10.6 15.2 L 21.5 15.2 L 24.5 18.5 L 24.5 24.5 L 21.5 28 L 10.6 28 L 10.6 23.6 L 18 23.6 L 18 19.2 L 10.6 19.2 Z" />
+                            <path d="M 32 2 L 39 2 L 39 14 L 32 14 Z" />
+                            <path d="M 32 16 L 39 16 L 39 22.5 L 47 22.5 L 47 28 L 35 28 L 32 24.8 Z" />
+                            <path d="M 47 2 L 54 2 L 54 14.5 L 47 14.5 Z" />
+                            <path d="M 47 16.5 L 54 16.5 L 54 24.8 L 51 28 L 48.6 28 L 48.6 22.5 L 47 22.5 Z" />
+                            <path d="M 62 2 L 69 2 L 69 13.5 L 62 13.5 Z" />
+                            <path d="M 62 15.5 L 69 15.5 L 69 28 L 62 28 Z" />
+                            <path d="M 70.2 2 L 75 11.5 L 71.2 15 L 69 10.5 L 69 2 Z" />
+                            <path d="M 76 13.2 L 79.5 20.5 L 79.5 28 L 76.2 28 L 72 16.8 Z" />
+                            <path d="M 77 2 L 84 2 L 84 14.2 L 77 14.2 Z M 77 16.2 L 84 16.2 L 84 28 L 77 28 Z" />
+                            <path d="M 92 2 L 99 2 L 99 13.8 L 92 13.8 Z" />
+                            <path d="M 92 15.8 L 99 15.8 L 99 28 L 92 28 Z" />
+                            <path d="M 106.5 2 L 114.5 2 L 105.5 14 L 100.5 14 L 100.5 10.5 Z" />
+                            <path d="M 100.5 15.8 L 106 15.8 L 114.5 28 L 106.5 28 L 100.5 19.2 Z" />
+                            <path d="M 122 2 L 129 2 L 129 13.6 L 122 13.6 Z" />
+                            <path d="M 122 15.6 L 129 15.6 L 129 28 L 122 28 Z" />
+                            <path d="M 130.6 2 L 143 2 L 143 7.5 L 130.6 7.5 Z" />
+                            <path d="M 130.6 12.2 L 140.5 12.2 L 140.5 17.4 L 130.6 17.4 Z" />
+                            <path d="M 130.6 22.5 L 143 22.5 L 143 28 L 130.6 28 Z" />
+                            <path d="M 151 2 L 158 2 L 158 13.6 L 151 13.6 Z" />
+                            <path d="M 151 15.6 L 158 15.6 L 158 28 L 151 28 Z" />
+                            <path d="M 159.6 2 L 170.5 2 L 173.5 5.2 L 173.5 11.8 L 170.5 14.8 L 159.6 14.8 L 159.6 10.4 L 167 10.4 L 167 6.4 L 159.6 6.4 Z" />
+                            <path d="M 160.5 16.4 L 167.2 16.4 L 174 28 L 166.8 28 Z" />
+                        </g>
+                    </svg>
+
+                    <div style="display:inline-flex;flex-direction:column;align-items:flex-start;line-height:1.2;padding:0.32rem 0.65rem;border-radius:6px;background:#090d14;border:1px solid var(--border);font-family:var(--font-mono);">
+                        <span style="font-size:0.7rem;font-weight:700;color:#e2e8f0;letter-spacing:0.06em;">RP2040 · USER MANUAL</span>
+                        <span style="font-size:0.65rem;color:var(--teal);letter-spacing:0.06em;">CITADEL / KASTLE 2</span>
+                    </div>
+                    <span class="brand-badge">AD HARMONICS</span>
+                </div>
+
+                <div class="hero-actions">
+                    <button type="button" class="btn btn-primary" onclick="window.print()">Print / Save PDF</button>
+                    <a href="./" class="btn">Back to Bunker</a>
+                </div>
+            </div>
+            <p class="hero-sub">
+                Browser-based UF2 firmware patcher, 1-click USB flasher, live WebMIDI/SysEx HUD, oscilloscope, scale/rhythm editor, and preset manager for <strong>Bastl Citadel</strong> and <strong>Kastle 2</strong> running <strong>Artificer</strong> (9-slot Synth) or <strong>FX Mage</strong> (9-slot Stereo FX).
+            </p>
+        </header>
+
+        <!-- JUMP TO CONTENTS START PAGE -->
+        <nav class="toc-card" aria-label="Table of Contents">
+            <h2>Jump to Contents</h2>
+            <div class="toc-grid">
+                <a class="toc-link" href="#quick-start"><strong>1. Quick Start</strong><span>Connect, build, flash &amp; play in 60 seconds</span></a>
+                <a class="toc-link" href="#browser-compat"><strong>2. Browser Compatibility</strong><span>Chrome/Edge/Brave vs Firefox/Safari</span></a>
+                <a class="toc-link" href="#build-flash"><strong>3. Build &amp; Flash Guide</strong><span>1-click flash, macOS Cmd+Shift+C &amp; Windows</span></a>
+                <a class="toc-link" href="#artificer"><strong>4. Artificer (Synth-9)</strong><span>All 9 synth engines, Dual FX &amp; deep parameters</span></a>
+                <a class="toc-link" href="#fx-mage"><strong>5. FX Mage (FX-9)</strong><span>9 stereo FX slots, AD Harmonics &amp; Bastl FX</span></a>
+                <a class="toc-link" href="#audio-in"><strong>6. Audio In Routing</strong><span>Post-FX, Pre-FX, Pre-Filter, Mute &amp; Gain</span></a>
+                <a class="toc-link" href="#filters"><strong>7. Pre-FX &amp; DJ Filters</strong><span>5 filter models, Knob Behavior &amp; Post-FX DJ Filter</span></a>
+                <a class="toc-link" href="#quantizer"><strong>8. CV &amp; Pitch Quantizer</strong><span>CV Out quantizer + internal Synth Scale/Root</span></a>
+                <a class="toc-link" href="#hud-midi"><strong>9. Faceplate, Assign &amp; MIDI Learn</strong><span>Knob remapping, hardware learn &amp; HUD controls</span></a>
+                <a class="toc-link" href="#presets-scope"><strong>10. Presets, Scope &amp; Views</strong><span>HUD Presets, JSON export, HUD ONLY &amp; Fullscreen</span></a>
+                <a class="toc-link" href="#scales-rhythms"><strong>11. Scales &amp; Rhythms</strong><span>Custom scales, rhythmic gates &amp; workfiles</span></a>
+                <a class="toc-link" href="#hardware-tips"><strong>12. Hardware Tips &amp; Sleep LEDs</strong><span>Sleep/Wake LEDs &amp; BANK+SHIFT Advanced Settings</span></a>
+                <a class="toc-link" href="#midi-cc"><strong>13. Complete MIDI CC Reference</strong><span>Every CC for Artificer, FX Mage &amp; Bastl Base</span></a>
+                <a class="toc-link" href="#troubleshooting"><strong>14. Troubleshooting</strong><span>macOS Finder trick, MIDI, audio &amp; recovery</span></a>
+            </div>
+        </nav>
+
+        <!-- 1. QUICK START -->
+        <section id="quick-start" class="doc-section">
+            <h2>1. Quick Start <a class="top-jump" href="#top">↑ Contents</a></h2>
+            <ol>
+                <li><strong>Open Bunker in a Chromium browser</strong> (Chrome, Edge, or Brave) for WebMIDI, SysEx telemetry, and 1-click Build &amp; Flash.</li>
+                <li><strong>Connect your Citadel / Kastle 2 via USB-C</strong>. <em>(Recommended: disconnect Eurorack ribbon power while flashing and power via USB only.)</em></li>
+                <li><strong>Pick your firmware</strong> in the top bar:
+                    <ul>
+                        <li><strong>Artificer</strong> — 9-slot swappable synth engine rack + dual post-synth FX + Pre-FX &amp; DJ filters + Audio In routing.</li>
+                        <li><strong>FX Mage</strong> — 9-slot stereo FX processor (Bastl stock FX + Gloomclock, Voidverb, Tape Delay, June 60 Chorus) + Post-FX filters + CV Quantizer.</li>
+                    </ul>
+                </li>
+                <li><strong>Customize your slots</strong> on the <strong>Main</strong> tab (and scales/rhythms on <strong>Scales &amp; Rhythms</strong>).</li>
+                <li>Click <strong>BUILD &amp; FLASH</strong> (or <strong>GENERATE FIRMWARE</strong> to download a <code>.uf2</code> manually).</li>
+                <li>Switch to the <strong>HUD</strong> tab for live bi-directional knob sync, deep parameters, Audio In routing, MIDI Learn, oscilloscope, and presets.</li>
+            </ol>
+        </section>
+
+        <!-- 2. BROWSER COMPATIBILITY -->
+        <section id="browser-compat" class="doc-section">
+            <h2>2. Browser Compatibility <a class="top-jump" href="#top">↑ Contents</a></h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Browser</th>
+                        <th>UF2 Build &amp; Download</th>
+                        <th>1-Click Build &amp; Flash</th>
+                        <th>Live HUD / WebMIDI / SysEx</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Chrome / Edge / Brave</strong> (Desktop)</td>
+                        <td>Full Support</td>
+                        <td>Full Support (File System Access API)</td>
+                        <td>Full Support (grant MIDI + SysEx when prompted)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Firefox</strong></td>
+                        <td>Full Support</td>
+                        <td>Manual copy to <code>RPI-RP2</code></td>
+                        <td>Not supported (no WebMIDI SysEx)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Safari</strong> (macOS / iOS)</td>
+                        <td>Full Support</td>
+                        <td>Manual copy to <code>RPI-RP2</code></td>
+                        <td>Not supported (no WebMIDI API)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- 3. BUILD & FLASH -->
+        <section id="build-flash" class="doc-section">
+            <h2>3. Build &amp; Flash Guide <a class="top-jump" href="#top">↑ Contents</a></h2>
+            <h3>1-Click Build &amp; Flash (Chrome / Edge / Brave)</h3>
+            <ol>
+                <li>Click <strong>BUILD &amp; FLASH</strong> at the bottom of the Main or Scales &amp; Rhythms tab, then click <strong>Continue &amp; Flash</strong>.</li>
+                <li>Bunker sends a SysEx bootloader command over WebMIDI that reboots your connected module into <code>RPI-RP2</code> USB drive mode, then opens a folder picker.</li>
+                <li><strong>macOS Tip:</strong> In the macOS folder picker, mounted drives are often hidden in the default list. Press <strong><code>Cmd + Shift + C</code></strong> to jump to <strong>Computer</strong>, double-click <strong><code>RPI-RP2</code></strong>, and click <strong>Select</strong> (then <strong>Save changes</strong> if prompted).</li>
+                <li><strong>Windows Tip:</strong> Click <strong>This PC</strong> in the left sidebar (or press <strong><code>Alt + D</code></strong> and type the drive letter), select <strong><code>RPI-RP2</code></strong>, and click <strong>Select Folder</strong>.</li>
+                <li>The module flashes automatically and reboots into your custom firmware in ~2 seconds.</li>
+            </ol>
+            <h3>Manual Fallback (Any Browser / Fresh Module)</h3>
+            <p>Click <strong>GENERATE FIRMWARE</strong> to download a <code>.uf2</code> file. Hold <strong>SHIFT</strong> on the module while plugging in USB-C so it mounts as <code>RPI-RP2</code>, then drag-and-drop the <code>.uf2</code> onto the <code>RPI-RP2</code> drive.</p>
+        </section>
+
+        <!-- 4. ARTIFICER -->
+        <section id="artificer" class="doc-section">
+            <h2>4. Artificer (9-Slot Synth Engine Rack) <a class="top-jump" href="#top">↑ Contents</a></h2>
+            <p>Artificer turns Citadel / Kastle 2 into a 9-slot synth workstation with per-slot LED colors, a Pre-FX filter, a dual stereo FX chain, a Master DJ Filter, and flexible External Audio In routing:</p>
+            <p><code>Oscillator → VCA Env → Pre-FX Filter → FX 1 &amp; FX 2 (Series) → DJ Filter → Out</code></p>
+
+            <h3>9 Swappable Synth Engines &amp; Deep Parameters</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Engine</th>
+                        <th>Description &amp; Character</th>
+                        <th>Deep Parameters (HUD / MIDI CC)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>TB-303 Acid</strong></td>
+                        <td>Classic squelchy acid bass &amp; lead with internal resonant diode filter and accent/slide character.</td>
+                        <td><code>Resonance</code>, <code>Env Mod</code>, <code>Waveform</code> (Saw → Saw/Sqr → 50/50 → Square), <code>Accent / Sub</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>DX7 FM</strong></td>
+                        <td>2-op / multi-algo phase modulation synth. <em>Note: FM modulation depth scales with Timbre (P6) — turn Timbre up from 0% to hear Ratio, Op Feedback, Mod Decay &amp; Algorithm changes.</em></td>
+                        <td><code>Ratio</code>, <code>Op Feedback</code>, <code>Mod Decay</code>, <code>Algorithm</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>West Coast Fold</strong></td>
+                        <td>Buchla-style triangle/sine core feeding a multi-stage wavefolder and low-pass gate timbre control.</td>
+                        <td><code>Fold Symmetry</code>, <code>Folds</code>, <code>Sub Blend</code>, <code>Wave Character</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Supersaw Chord</strong></td>
+                        <td>Detuned multi-saw stack with chord interval spreads and stereo thickness.</td>
+                        <td><code>Detune</code>, <code>Chord Interval</code>, <code>Spread</code>, <code>Sub Saw</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Plucked String</strong></td>
+                        <td>Karplus-Strong physical modeling waveguide string with controllable pluck brightness and body dispersion.</td>
+                        <td><code>String Decay</code>, <code>Pluck Hardness</code>, <code>Body Dispersion</code>, <code>Pickup Position</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>CZ Phase Dist</strong></td>
+                        <td>Casio CZ-inspired phase distortion synthesis with resonant harmonic shaping and sub octave.</td>
+                        <td><code>PD Wave</code>, <code>CZ Resonance</code>, <code>Env → PD</code>, <code>Sub Octave</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Modal Bell</strong></td>
+                        <td>Inharmonic modal resonator bank for metallic bells, chimes, marimbas, and struck bars.</td>
+                        <td><code>Inharmonicity</code>, <code>Strike Hardness</code>, <code>Damping</code>, <code>Partial Mix</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Noise Perc</strong></td>
+                        <td>Tuned noise + transient synth percussion generator for snares, hats, claps, and industrial hits.</td>
+                        <td><code>Noise Color</code>, <code>Transient Snap</code>, <code>Body Pitch</code>, <code>Dirt / Crush</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Granular Cloud</strong></td>
+                        <td>Real-time granular texture &amp; drone engine (up to 8 deep params). Uses its own dedicated <strong>Granular FX Override</strong> pair (Tape Delay, Voidverb, or June 60 Chorus; Gloomclock runs solo with Thru in the other slot; Master DJ Filter is disabled on Granular).</td>
+                        <td><code>Grain Size</code>, <code>Density</code>, <code>Pitch Spread</code>, <code>Jitter</code>, <code>Spray</code>, <code>Window Shape</code>, <code>Drone Mix</code>, <code>Texture</code></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Post-Synth FX Chain &amp; Routing</h3>
+            <ul>
+                <li><strong>FX Routing (CC 73):</strong> <code>Series: FX 1 → FX 2</code> or <code>Series: FX 2 → FX 1</code>.</li>
+                <li><strong>AD Harmonics FX in Artificer:</strong> <code>Thru</code>, <code>Gloomclock</code> (freeze/looper/clocked grain), <code>Voidverb</code> (lush dark tank reverb), <code>Tape Delay</code> (ping-pong tape echo with wow/flutter), and <code>June 60 Chorus</code> (classic analog BBD chorus).</li>
+                <li><em>RAM Rule:</em> Due to RP2040 SRAM limits, <strong>Gloomclock</strong> and <strong>Tape Delay</strong> cannot be paired together on normal slots, and on <strong>Granular Cloud</strong>, Gloomclock must run alone (with <code>Thru</code> in the other slot).</li>
+            </ul>
+        </section>
+
+        <!-- 5. FX MAGE -->
+        <section id="fx-mage" class="doc-section">
+            <h2>5. FX Mage (9-Slot Stereo FX Processor) <a class="top-jump" href="#top">↑ Contents</a></h2>
+            <p>FX Mage lets you assign any combination of 9 Bastl factory effects and 4 AD Harmonics stereo effects to the 9 hardware Mode slots, with custom LED colors, a Post-FX Filter, and a CV Out Quantizer.</p>
+            <div class="grid-2">
+                <div class="mini-card">
+                    <h4>Bastl Factory Effects (Indices 0–8)</h4>
+                    <p><code>Delay</code>, <code>Flanger</code>, <code>Freezer</code>, <code>Panner</code>, <code>Crusher</code>, <code>Slicer</code>, <code>Pitcher</code>, <code>Replayer</code>, <code>Shifter</code>.</p>
+                    <p style="font-size:0.82rem; color:var(--text-muted);">Bunker exposes Bastl's internal deep parameters on these slots. Because some are experimental internals, use the <strong>DEFAULTS</strong> button in the HUD deep-param header anytime to restore factory behavior.</p>
+                </div>
+                <div class="mini-card">
+                    <h4>AD Harmonics Effects (Indices 9–12)</h4>
+                    <p><strong>Gloomclock:</strong> Clocked granular freeze, reverse &amp; glitch buffer.</p>
+                    <p><strong>Voidverb:</strong> Massive dark stereo reverb with Size, Decay, Damping, Mod/Sag, Tank Grit &amp; Lo-Cut.</p>
+                    <p><strong>Tape Delay:</strong> Stereo/ping-pong tape echo with Wow/Flutter, Tape Tone &amp; Tape Crush.</p>
+                    <p><strong>June 60 Chorus:</strong> Lush dual-mode Juno-style stereo chorus.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. AUDIO IN ROUTING -->
+        <section id="audio-in" class="doc-section">
+            <h2>6. Audio In Routing (Artificer) <a class="top-jump" href="#top">↑ Contents</a></h2>
+            <p>Located directly under <strong>Citadel Faceplate</strong> in Artificer's HUD, the <strong>Audio In Routing</strong> panel controls where external stereo audio from the Audio In jack enters the signal path:</p>
+            <ul>
+                <li><strong>POST-FX (CC 66 = 0, default):</strong> External audio bypasses Artificer's filter and FX and sums cleanly at the main output (great for chaining another synth behind Citadel).</li>
+                <li><strong>PRE-FX (CC 66 = 1):</strong> External stereo audio enters <code>FX Slot 1</code> / <code>FX Slot 2</code> and the Master DJ Filter alongside Artificer's synth.</li>
+                <li><strong>PRE-FLT (CC 66 = 2):</strong> External audio sums into Artificer's <strong>Pre-FX Filter</strong> (SVF, 24dB Ladder, Wasp, Formant, Steiner-Parker) and then flows through FX 1/2 + DJ Filter.</li>
+                <li><strong>MUTE (CC 66 = 3):</strong> Mutes external audio input completely and disables the input clipping LEDs.</li>
+            </ul>
+            <div class="callout">
+                <strong>Preamp vs. Mix Level:</strong> Use <code>P1·S</code> (<code>Input Gain</code>, CC 9) to set the hardware codec preamp headroom (watched by the clipping LEDs). Use <code>In Level</code> (CC 67, 0–100%) on the Audio In panel to balance the external signal against Artificer's synth engine. Setting <code>In Level</code> to 0% or choosing <code>MUTE</code> turns off the input clipping LED.
+            </div>
+        </section>
+
+        <!-- 7. FILTERS -->
+        <section id="filters" class="doc-section">
+            <h2>7. Pre-FX &amp; Post-FX DJ Filters <a class="top-jump" href="#top">↑ Contents</a></h2>
+            <ul>
+                <li><strong>Filter Models (CC 71 in Artificer / CC 96 in FX Mage):</strong> <code>OFF</code> (bypass), <code>SVF</code> (clean 2-pole State Variable), <code>24dB</code> (4-pole warm Ladder), <code>WASP</code> (Sallen-Key asymmetric diode grit), <code>FORMANT</code> (vocal dual-peak resonator, Artificer), <code>ST-P</code> (aggressive Steiner-Parker diode filter).</li>
+                <li><strong>Filter Knob Behavior (CC 72 in Artificer / CC 99 in FX Mage):</strong> Right in the Filters panel header — switch between <code>DJ (LP↔HP)</code> (center open, CCW low-pass, CW high-pass), <code>Low-Pass</code>, <code>Band-Pass</code>, or <code>High-Pass</code>.</li>
+                <li><strong>Pre-FX Controls:</strong> <code>Cutoff</code>, <code>Resonance</code>, and <code>Drive</code> (Artificer, when a filter model is active).</li>
+                <li><strong>Post-FX Master DJ Filter (Artificer):</strong> Toggle with the coral <code>DJ FLT</code> pad (CC 122). Includes <code>Sweep LP↔HP</code> (CC 123, use <strong>CENTER DJ</strong> to snap to 50% / 0-CPU bypass) and <code>DJ Res</code> (CC 124). Disabled on Granular Cloud.</li>
+            </ul>
+        </section>
+
+        <!-- 8. QUANTIZER -->
+        <section id="quantizer" class="doc-section">
+            <h2>8. CV &amp; Pitch Quantizer <a class="top-jump" href="#top">↑ Contents</a></h2>
+            <ul>
+                <li><strong>CV Out Quantizer (CC 35):</strong> Quantizes Citadel / Kastle 2's pattern generator CV output. Configure <code>CV Mode</code> (Snap Nearest vs. Degree Nth Note, CC 38), <code>CV Scale</code> (CC 36), <code>CV Root</code> (CC 37), and <code>Steps/Oct</code> (CC 39).</li>
+                <li><strong>Synth Scale &amp; Root (Artificer, CC 88 / CC 89):</strong> Independently quantizes Artificer's internal oscillator pitch CV &amp; Pitch knob to any factory or custom scale and root note.</li>
+            </ul>
+        </section>
+
+        <!-- 9. HUD & MIDI LEARN -->
+        <section id="hud-midi" class="doc-section">
+            <h2>9. Faceplate, Knob Assign &amp; MIDI Learn <a class="top-jump" href="#top">↑ Contents</a></h2>
+            <ul>
+                <li><strong>Live Bi-Directional Sync:</strong> Turning knobs or pressing Bank/Mode on the module updates the HUD in real time via SysEx telemetry; dragging knobs or clicking slots in the HUD updates the hardware over MIDI.</li>
+                <li><strong>ASSIGN (Faceplate Remapping):</strong> Click <strong>ASSIGN</strong> on the Citadel Faceplate header to remap any of the 8 assignable physical pot slots (<code>P1</code>, <code>P2</code>, <code>P4</code>, <code>P5</code>, <code>P6</code> + <code>P2·S</code>, <code>P4·S</code>, <code>P6·S</code>) to engine macros, deep params, filter controls, or FX parameters.</li>
+                <li><strong>LEARN (Per-Section MIDI Learn):</strong> Every section (Faceplate, Engine, FX 1/2, Filters, Audio In) has its own <strong>LEARN</strong> button. Click <strong>LEARN</strong>, click a target knob or pad in Bunker, then move a knob or hit a pad on your external MIDI controller (APC64, Launchpad, fader box, etc.) to bind it. Click <strong>CLEAR</strong> to remove learned bindings.</li>
+                <li><strong>DEFAULTS (FX Mage):</strong> Resets the active effect's deep parameters back to factory defaults and pushes them to the module.</li>
+            </ul>
+        </section>
+
+        <!-- 10. PRESETS & SCOPE -->
+        <section id="presets-scope" class="doc-section">
+            <h2>10. HUD Presets, Audio Scope &amp; View Modes <a class="top-jump" href="#top">↑ Contents</a></h2>
+            <ul>
+                <li><strong>Audio Scope:</strong> Select your audio interface in the top bar and click <strong>START AUDIO</strong> to view a live stereo <strong>Scope</strong>, <strong>X-Y Phase</strong> Lissajous, or <strong>Spectrum</strong> analyzer with adjustable Input Gain, Trigger Level, Timebase (256–2048 smp), and <strong>HOLD</strong>.</li>
+                <li><strong>HUD Presets:</strong> Save complete snapshots (active slot, faceplate positions, deep params, filter, audio in routing/level, and quantizer) to <code>localStorage</code> with <strong>SAVE AS</strong>, recall them anytime with <strong>LOAD</strong>, or share/backup via <strong>EXPORT</strong> / <strong>IMPORT</strong> JSON.</li>
+                <li><strong>HUD ONLY / SHOW MENU:</strong> Hides Bunker's top header and tab bar to maximize screen space for live performance or screen recording. Automatically restores if you leave HUD or refresh.</li>
+                <li><strong>FULLSCREEN / EXIT FS:</strong> Enters native browser fullscreen (press <code>Esc</code> or click <strong>EXIT FS</strong> to return).</li>
+            </ul>
+        </section>
+
+        <!-- 11. SCALES & RHYTHMS -->
+        <section id="scales-rhythms" class="doc-section">
+            <h2>11. Scales, Rhythms &amp; Firmware Reloading <a class="top-jump" href="#top">↑ Contents</a></h2>
+            <ul>
+                <li><strong>Custom Scales:</strong> Edit or reorder pitch scales (up to 16 scales) and pick factory/custom presets; embedded directly into your compiled <code>.uf2</code> firmware.</li>
+                <li><strong>Rhythms:</strong> Edit the 8 rhythmic pattern generator tracks (16-step bitmasks) used by the module's internal trigger/rhythm generator.</li>
+                <li><strong>Reloading a <code>.uf2</code>:</strong> Drag-and-drop any previously generated Bunker <code>.uf2</code> file onto the window to load its embedded slots, scales, rhythms, and configuration back into the editor. (For HUD snapshots, use <strong>HUD Presets → EXPORT / IMPORT</strong>.)</li>
+            </ul>
+        </section>
+
+        <!-- 12. HARDWARE TIPS -->
+        <section id="hardware-tips" class="doc-section">
+            <h2>12. Hardware Tips, Sleep LEDs &amp; Advanced Settings <a class="top-jump" href="#top">↑ Contents</a></h2>
+            <h3>Sleep / Wake LEDs</h3>
+            <p>Click <strong>SLEEP LEDS</strong> in the top bar to dim the module's NeoPixels during dark studio or stage sessions. Note that Citadel's bootloader/USB state keeps the button as a toggle; clicking <strong>WAKE LEDS</strong> restores normal brightness.</p>
+            <h3>Bastl <code>BANK + SHIFT</code> Advanced Settings (on Hardware)</h3>
+            <ul>
+                <li><strong>Hold <code>BANK + SHIFT</code> (~1 sec)</strong> to enter Bastl Base Advanced Settings:</li>
+                <li><strong>POT 1 (Input Mono/Stereo):</strong> CCW = Left/Halved Mono sum, Center = Stereo, CW = Right/Clipped Mono sum.</li>
+                <li><strong>POT 7 (Sync Source):</strong> CCW = External only (MIDI sync disabled), Center = Both, CW = MIDI only (External disabled).</li>
+                <li><strong>Hold <code>MODE</code> (&gt;1 sec):</strong> Hardware MIDI Learn. <strong>Hold <code>SHIFT</code> + tap <code>MODE</code> 1–16×:</strong> Tap MIDI Channel.</li>
+            </ul>
+        </section>
+
+        <!-- 13. MIDI CC REFERENCE -->
+        <section id="midi-cc" class="doc-section">
+            <h2>13. Complete MIDI CC Reference <a class="top-jump" href="#top">↑ Contents</a></h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>CC #</th>
+                        <th>Target / Function</th>
+                        <th>Firmware</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td><code>PC 0–8</code></td><td>Select Active Slot (1–9)</td><td>Both</td></tr>
+                    <tr><td><code>CC 7 / 9</code></td><td>Main Output Volume / Input Preamp Gain (<code>P5·S</code> / <code>P1·S</code>)</td><td>Bastl Base</td></tr>
+                    <tr><td><code>CC 10–15</code></td><td>Artificer Macro Targets (Pitch, Pitch Mod, Timbre, Timbre Mod, Env, Env Mod)</td><td>Artificer</td></tr>
+                    <tr><td><code>CC 22–25, 32</code></td><td>LFO Rate (22), LFO Mod (23), Tempo (24), Rhythm (25), Swing (32)</td><td>Bastl Base</td></tr>
+                    <tr><td><code>CC 35–39</code></td><td>CV Quantizer: Enable (35), Scale (36), Root (37), Mode (38), Steps/Oct (39)</td><td>Both</td></tr>
+                    <tr><td><code>CC 40–47</code></td><td>Artificer: TB-303 (40–43) &amp; DX7 (44–47) Deep Params · FX Mage: Effect 0–1 Deep Params</td><td>Both</td></tr>
+                    <tr><td><code>CC 48–59</code></td><td>Artificer: Voidverb (48–51, 54–55), Gloomclock (52, 56–59), FX Wet (53) · FX Mage: Effects 2–4</td><td>Both</td></tr>
+                    <tr><td><code>CC 60–62</code></td><td>Artificer Pre-FX Filter: Cutoff (60), Resonance (61), Drive (62) · FX Mage: Effects 5–6</td><td>Both</td></tr>
+                    <tr><td><code>CC 63–65</code></td><td>Artificer: All FX Mix (63), FX 1 Bypass (64), FX 2 Bypass (65)</td><td>Artificer</td></tr>
+                    <tr><td><code>CC 66–67</code></td><td>Audio In Routing (66: 0=Post-FX, 1=Pre-FX, 2=Pre-Filter, 3=Mute) &amp; Audio In Level (67)</td><td>Artificer</td></tr>
+                    <tr><td><code>CC 71–73</code></td><td>Artificer: Filter Model (71), Filter Knob Mode (72), FX Routing (73: 0 = 1→2, 1 = 2→1)</td><td>Artificer</td></tr>
+                    <tr><td><code>CC 74–87</code></td><td>Artificer: Tape Delay (74–80) &amp; June 60 Chorus (81–87)</td><td>Artificer</td></tr>
+                    <tr><td><code>CC 88–89</code></td><td>Artificer Internal Synth Pitch Scale (88) &amp; Root (89)</td><td>Artificer</td></tr>
+                    <tr><td><code>CC 90–121</code></td><td>Artificer Engines 2–7 Deep Params (90–113) &amp; Granular Cloud Deep Params (114–121)</td><td>Artificer</td></tr>
+                    <tr><td><code>CC 96–99</code></td><td>FX Mage Filter: Model (96), Resonance (97), Drive (98), Knob Behavior (99); Cutoff = CC 20</td><td>FX Mage</td></tr>
+                    <tr><td><code>CC 122–124</code></td><td>Artificer Master DJ Filter: Enable (122), Sweep LP↔HP (123, 64=Center), Resonance (124)</td><td>Artificer</td></tr>
+                    <tr><td><code>CC 125–127</code></td><td>Artificer Gloomclock Time (125), Feedback (126), Wet Mix (127)</td><td>Artificer</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- 14. TROUBLESHOOTING -->
+        <section id="troubleshooting" class="doc-section">
+            <h2>14. Troubleshooting <a class="top-jump" href="#top">↑ Contents</a></h2>
+            <ul>
+                <li><strong>Module not appearing in Build &amp; Flash picker on macOS:</strong> Press <code>Cmd + Shift + C</code> in the macOS file dialog to view mounted drives and select <code>RPI-RP2</code>.</li>
+                <li><strong>HUD says SysEx denied or knobs don't sync:</strong> Click the site permissions / lock icon in Chrome's address bar, allow <strong>MIDI devices</strong> + <strong>SysEx</strong>, and reload the page.</li>
+                <li><strong>DX7 FM deep params sound subtle or unchanged:</strong> FM index scales with <strong>Timbre (P6)</strong> — turn Timbre up above 0%.</li>
+                <li><strong>External audio clipping light flashes when In Level is down:</strong> Lower <code>P1·S</code> (<code>Input Gain</code>, CC 9) for clean hardware ADC headroom, or switch Audio In Routing to <strong>MUTE</strong>.</li>
+                <li><strong>Recovery:</strong> Hold <strong>SHIFT</strong> while plugging in USB-C to force <code>RPI-RP2</code> bootloader mode and flash any known-good <code>.uf2</code>.</li>
+            </ul>
+        </section>
+
+        <footer class="doc-footer">
+            <p><strong>Bunker</strong> · Copyright &copy; 2026 <strong>AD Harmonics</strong>. All rights reserved.</p>
+            <p>Built on the open-source Bastl Instruments Kastle 2 / Citadel web editor framework (MIT License, Copyright &copy; 2023–2025 Bastl Instruments).</p>
+        </footer>
+    </div>
+</body>
+</html>

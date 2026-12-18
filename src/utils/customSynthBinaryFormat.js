@@ -53,7 +53,7 @@ export function patchCustomSynthExtension(
 
     for (let i = 0; i < maxSynthSlots; i++) {
         const s = synthConfig?.slots?.[i];
-        const engIdx = s?.engine ?? (i % synthEngines.length);
+        const engIdx = s?.engine ?? synthEngines[i % synthEngines.length].index;
         const engDef = synthEngines.find((e) => e.index === engIdx);
         firmwareBytes[offset + 10 + i] = engIdx;
         const [r, g, b] = hexToRgb(s?.color || engDef?.color);

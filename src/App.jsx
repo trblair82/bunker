@@ -26,6 +26,8 @@ import { BunkerBrandHeader } from './components/FxLogos';
 import style from './App.module.scss';
 
 const SKIN_STORAGE_KEY = 'bunker-skin';
+const QUICKSTART_HIDE_KEY = 'bunker-hide-quickstart-v1';
+const MANUAL_URL = `${import.meta.env.BASE_URL}manual.html`;
 
 const SKINS = [
     { value: 'ad-harmonics', label: 'AD Harmonics' },
@@ -39,6 +41,34 @@ function App() {
     const [showFlashConfirm, setShowFlashConfirm] = useState(false);
     const [disableFirmwareDialog, setDisableFirmwareDialog] = useState(false);
     const [ledsAsleep, setLedsAsleep] = useState(false);
+    const [hideHudTopBar, setHideHudTopBar] = useState(false);
+    const [showQuickStart, setShowQuickStart] = useState(() => {
+        try {
+            return localStorage.getItem(QUICKSTART_HIDE_KEY) !== '1';
+        } catch {
+            return true;
+        }
+    });
+    const [dontShowQuickStart, setDontShowQuickStart] = useState(() => {
+        try {
+            return localStorage.getItem(QUICKSTART_HIDE_KEY) === '1';
+        } catch {
+            return false;
+        }
+    });
+
+    const closeQuickStart = (persistPref = dontShowQuickStart) => {
+        setShowQuickStart(false);
+        try {
+            if (persistPref) {
+                localStorage.setItem(QUICKSTART_HIDE_KEY, '1');
+            } else {
+                localStorage.removeItem(QUICKSTART_HIDE_KEY);
+            }
+        } catch {
+            // Ignore storage errors
+        }
+    };
     const [skin, setSkin] = useState(() => {
         try {
             return localStorage.getItem(SKIN_STORAGE_KEY) || 'ad-harmonics';
@@ -73,6 +103,12 @@ function App() {
     const ActiveTabComponent = currentTab.Component;
     const isHud = currentTab.id === 'hud';
     const isStockTarget = studio.firmwareTarget === 'wave-bard' || studio.firmwareTarget === 'alchemist';
+
+    useEffect(() => {
+        if (!isHud && hideHudTopBar) {
+            setHideHudTopBar(false);
+        }
+    }, [isHud, hideHudTopBar]);
 
     const activeFirmware = studio.firmware || firmwares.find((x) => x.default);
     const targetFw = firmwares.find((x) => x.target === studio.firmwareTarget) || activeFirmware;
@@ -167,6 +203,54 @@ function App() {
     return (
         <>
             <Dialog
+                isOpen={showQuickStart}
+                title="Welcome to Bunker — Quick Start"
+                onCloseClick={() => closeQuickStart(dontShowQuickStart)}
+            >
+                <ol style={{ marginTop: 0, paddingLeft: '1.25em', lineHeight: 1.55 }}>
+                    <li>
+                        <strong>Use Chrome, Edge, or Brave</strong> and connect your Citadel / Kastle 2 via USB-C (grant MIDI + SysEx permissions when prompted).
+                    </li>
+                    <li>
+                        <strong>Pick your firmware</strong> in the top bar (<strong>Artificer</strong> 9-slot synth or <strong>FX Mage</strong> 9-slot stereo FX) and customize slots on <strong>Main</strong>.
+                    </li>
+                    <li>
+                        Click <strong>BUILD &amp; FLASH</strong> (on macOS press <code>Cmd+Shift+C</code> in the folder dialog to pick <code>RPI-RP2</code>; on Windows choose <strong>This PC → RPI-RP2</strong>).
+                    </li>
+                    <li>
+                        Open the <strong>HUD</strong> tab for live SysEx sync, deep params, <strong>Audio In Routing</strong>, <strong>MIDI Learn</strong>, <strong>ASSIGN</strong>, oscilloscope, and presets.
+                    </li>
+                </ol>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5em', marginTop: '0.75em', fontSize: '0.88em', cursor: 'pointer' }}>
+                    <input
+                        type="checkbox"
+                        checked={dontShowQuickStart}
+                        onChange={(e) => setDontShowQuickStart(e.target.checked)}
+                    />
+                    <span>Don&apos;t show this quick start again</span>
+                </label>
+                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: '0.55em', marginTop: '1em' }}>
+                    <a
+                        href={MANUAL_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={style.tabButton}
+                        style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
+                    >
+                        Open Full Manual
+                    </a>
+                    <a
+                        href={MANUAL_URL}
+                        download="Bunker-User-Manual.html"
+                        className={style.tabButton}
+                        style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
+                    >
+                        Download Manual
+                    </a>
+                    <Button label="Got it" onClick={() => closeQuickStart(dontShowQuickStart)} />
+                </div>
+            </Dialog>
+            <Dialog
                 isOpen={showFlashConfirm}
                 title="Build & Flash Firmware"
                 onCloseClick={() => setShowFlashConfirm(false)}
@@ -202,6 +286,7 @@ function App() {
                     e.stopPropagation();
                 }}
             >
+                {!(isHud && hideHudTopBar) && (
                 <header className={style.topBar}>
                     <div className={style.brandBlock}>
                         <div className={style.titleRow}>
@@ -311,7 +396,9 @@ function App() {
                         </div>
                     </div>
                 </header>
+                )}
 
+                {!(isHud && hideHudTopBar) && (
                 <nav className={style.tabs}>
                     {visibleTabs.map((tab) => (
                         <button
@@ -326,6 +413,7 @@ function App() {
                         </button>
                     ))}
                 </nav>
+                )}
 
                 <main className={classNames(style.tabContent, { [style.tabContentHud]: isHud })}>
                     {!canMidi && (
@@ -372,7 +460,12 @@ function App() {
                         </div>
                     )}
 
-                    <ActiveTabComponent />
+                    <ActiveTabComponent
+                        {...(isHud ? {
+                            hideTopBar: hideHudTopBar,
+                            onToggleTopBar: () => setHideHudTopBar((v) => !v)
+                        } : {})}
+                    />
                 </main>
 
                 {!isHud && res && (
@@ -436,8 +529,28 @@ function App() {
 
                 {!isHud && (
                     <footer style={{ marginTop: '1em', padding: '0.85em 0 0', borderTop: '1px solid var(--border-dark)', textAlign: 'center', fontSize: '0.8em', color: 'var(--text-secondary)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '0.6em', marginBottom: '0.6em' }}>
+                            <Button label="Quick Start" onClick={() => setShowQuickStart(true)} />
+                            <a
+                                href={MANUAL_URL}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={style.tabButton}
+                                style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
+                            >
+                                Open Full Manual
+                            </a>
+                            <a
+                                href={MANUAL_URL}
+                                download="Bunker-User-Manual.html"
+                                className={style.tabButton}
+                                style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
+                            >
+                                Download Manual
+                            </a>
+                        </div>
                         <p style={{ margin: '0.2em 0' }}>
-                            <strong>Bunker</strong> · Unofficial community editor for Bastl Citadel &amp; Kastle 2
+                            <strong>Bunker</strong> · Copyright &copy; 2026 AD Harmonics · Community editor for Bastl Citadel &amp; Kastle 2
                         </p>
                         <p style={{ margin: '0.2em 0' }}>
                             Built on{' '}

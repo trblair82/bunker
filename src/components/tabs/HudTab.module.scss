@@ -20,6 +20,7 @@
     gap: 0.75em;
 
     .hudPresetBar,
+    .hudLeftCol,
     .faceplateShell,
     .extraStockCard {
         width: 100%;
@@ -70,6 +71,15 @@
     width: 100%;
     max-width: 960px;
     margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65em;
+    min-width: 0;
+}
+
+.bottomFullDeck {
+    grid-column: 1 / -1;
+    width: 100%;
     display: flex;
     flex-direction: column;
     gap: 0.65em;
@@ -445,4 +455,41 @@
     flex-wrap: wrap;
     align-items: stretch;
     gap: 0.38em;
+}
+
+.hudLeftCol {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75em;
+    min-width: 0;
+}
+
+.audioInCard {
+    background: linear-gradient(160deg, rgba(14, 30, 44, 0.94) 0%, rgba(11, 18, 28, 0.96) 100%);
+    border-color: rgba(56, 189, 248, 0.28);
+}
+
+.audioInBody {
+    display: flex;
+    align-items: stretch;
+    gap: 0.55em;
+}
+
+.audioInPadGrid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.38em;
+    flex: 1 1 auto;
+}
+
+.audioInMeta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5em;
+    flex-wrap: wrap;
+    font-family: var(--font-mono);
+    font-size: 0.68em;
+    color: var(--text-secondary);
+    padding-top: 0.1em;
 }

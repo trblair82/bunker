@@ -364,7 +364,7 @@ function CustomSynthMain() {
                         <span className={styles.rowLabel}>Routing</span>
                         <Select
                             id="synth-fx-routing"
-                            value={cfg.fxRouting ?? 0}
+                            value={(cfg.fxRouting ?? 0) === 1 ? 1 : 0}
                             onChange={(val) => {
                                 const r = Number(val);
                                 updateCfg({ fxRouting: r });

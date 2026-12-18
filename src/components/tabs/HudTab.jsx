@@ -14,6 +14,7 @@ import {
 import { sharedScales } from '@bastl-react/data/scales';
 import { apc64Scales, cvScales, defaultSlots, effects, filterModels, noteNames, paramToMidi } from '../../data/effects';
 import {
+    audioInRoutingOptions,
     defaultKnobMap,
     defaultSynthConfig,
     fxRoutingOptions,
@@ -23,7 +24,7 @@ import {
     synthFxOptions
 } from '../../data/synthEngines';
 import HudKnob from '../HudKnob';
-import { EngineHeaderLogo, FilterHeaderLogo, FxHeaderLogo, PanelScrew, QuantizerHeaderLogo, getFxThemeKey } from '../FxLogos';
+import { AudioInHeaderLogo, EngineHeaderLogo, FilterHeaderLogo, FxHeaderLogo, PanelScrew, QuantizerHeaderLogo, getFxThemeKey } from '../FxLogos';
 
 const FX_THEME_CLASS = {
     gloomclock: 'fxThemeGloom',
@@ -250,7 +251,30 @@ function formatParamValue(param, val) {
     return `${val}${param.unit ? ` ${param.unit}` : ''}`;
 }
 
-function HudTab() {
+function HudTab({ hideTopBar = false, onToggleTopBar = null }) {
+    const [isBrowserFullscreen, setIsBrowserFullscreen] = useState(
+        () => typeof document !== 'undefined' && Boolean(document.fullscreenElement)
+    );
+
+    useEffect(() => {
+        if (typeof document === 'undefined') {
+            return undefined;
+        }
+        const onFsChange = () => setIsBrowserFullscreen(Boolean(document.fullscreenElement));
+        document.addEventListener('fullscreenchange', onFsChange);
+        return () => document.removeEventListener('fullscreenchange', onFsChange);
+    }, []);
+
+    const toggleBrowserFullscreen = useCallback(() => {
+        if (typeof document === 'undefined') {
+            return;
+        }
+        if (document.fullscreenElement) {
+            document.exitFullscreen?.().catch(() => {});
+        } else {
+            document.documentElement.requestFullscreen?.().catch(() => {});
+        }
+    }, []);
     const {
         firmwareTarget,
         midi,
@@ -321,7 +345,7 @@ function HudTab() {
     const cfg = synthConfig || defaultSynthConfig;
     const activeSlotCount = isFxWizard
         ? fxSlots.length
-        : Math.max(2, Math.min(maxSynthSlots, cfg.slotCount || 8));
+        : Math.max(2, Math.min(maxSynthSlots, cfg.slotCount || 9));
 
     const [activeSlotIdx, setActiveSlotIdx] = useState(0);
 
@@ -625,6 +649,18 @@ function HudTab() {
         }
     }, [fxBlock1, fxBlock2, updateDeepParam, syncAllFxMixState, setGlobalFilter, setSynthConfig]);
 
+    const resetFxWizardDefaults = useCallback((fxDef) => {
+        if (!fxDef) {
+            return;
+        }
+        fxDef.params.forEach((param, idx) => {
+            updateFxWizardDeepParam(fxDef, param, param.default);
+            if (midi?.isConnected) {
+                midi.sendCC(40 + fxDef.index * 4 + idx, paramToMidi(param, param.default));
+            }
+        });
+    }, [midi, updateFxWizardDeepParam]);
+
     const selectSlot = useCallback((idx) => {
         setActiveSlotIdx(idx);
         if (midi?.isConnected) {
@@ -638,6 +674,13 @@ function HudTab() {
             midi.sendCC(isFxWizard ? 96 : 71, modelIdx);
         }
     }, [isFxWizard, midi, setGlobalFilter]);
+
+    const selectAudioInRouting = useCallback((routeVal) => {
+        setSynthConfig((prev) => ({ ...(prev || defaultSynthConfig), audioInRouting: routeVal }));
+        if (midi?.isConnected) {
+            midi.sendCC(66, routeVal);
+        }
+    }, [midi, setSynthConfig]);
 
     const toggleDjFilter = useCallback(() => {
         if (isGranular) {
@@ -835,6 +878,13 @@ function HudTab() {
                 }
                 if (matches('fx2:bypass')) {
                     toggleFxBypass('fx2Bypass', 65);
+                }
+
+                // Audio In Routing pads
+                for (const opt of audioInRoutingOptions) {
+                    if (matches(`audioin:route:${opt.value}`)) {
+                        selectAudioInRouting(opt.value);
+                    }
                 }
             };
 
@@ -1106,6 +1156,24 @@ function HudTab() {
                     }
                 }
 
+                // 6e-bis. Artificer External Audio In Routing (CC 66) & Level (CC 67)
+                if (!isFxWizard && !isStockTarget) {
+                    if (msg.cc === 66 && learnedInCcMap['audioin:0:level'] !== 66) {
+                        const r = msg.value <= 3
+                            ? msg.value
+                            : (msg.value < 32 ? 0 : (msg.value < 64 ? 1 : (msg.value < 96 ? 2 : 3)));
+                        setSynthConfig((prev) => ({ ...(prev || defaultSynthConfig), audioInRouting: r }));
+                    }
+                    const inLvlLearned = learnedInCcMap['audioin:0:level'];
+                    if ((inLvlLearned !== undefined && inLvlLearned === msg.cc) || (inLvlLearned === undefined && msg.cc === 67)) {
+                        const pct = Math.round((msg.value / 127) * 100);
+                        setSynthConfig((prev) => ({ ...(prev || defaultSynthConfig), audioInLevel: pct }));
+                        if (inLvlLearned !== undefined && midi.isConnected) {
+                            midi.sendCC(67, msg.value);
+                        }
+                    }
+                }
+
                 // 6f. Active Engine Deep params (via learned inbound CC OR direct native CC)
                 const engCcBase = activeEngine.ccBase ?? (activeEngine.index < 2 ? 40 + activeEngine.index * 4 : 90 + (activeEngine.index - 2) * 4);
                 activeEngine.params.forEach((param, idx) => {
@@ -1345,6 +1413,7 @@ function HudTab() {
     const isEngineLearn = learnSection === 'engine';
     const isFxWizardLearn = learnSection === 'fxwiz';
     const isFiltersLearn = learnSection === 'filters';
+    const isAudioInLearn = learnSection === 'audioin';
 
     const hasMainLearned =
         Object.keys(learnedInCcMap).some((k) => k.startsWith('pot')) ||
@@ -1352,6 +1421,9 @@ function HudTab() {
     const hasFiltersLearned =
         Object.keys(learnedInCcMap).some((k) => k.startsWith('flt:')) ||
         Object.keys(learnedTriggerMap).some((k) => k.startsWith('flt:'));
+    const hasAudioInLearned =
+        Object.keys(learnedInCcMap).some((k) => k.startsWith('audioin:')) ||
+        Object.keys(learnedTriggerMap).some((k) => k.startsWith('audioin:'));
     const enginePrefix = `eng:${activeEngine.index}:`;
     const hasEngineLearned = Object.keys(learnedInCcMap).some((k) => k.startsWith(enginePrefix));
     const fxWizardPrefix = `fxwiz:${activeFxWizardDef.index}:`;
@@ -1553,7 +1625,9 @@ function HudTab() {
                 fx2Bypass: Boolean(cfg.fx2Bypass),
                 djFilterEnabled: isGranular ? false : Boolean(cfg.djFilterEnabled),
                 djFilterCutoff: isGranular ? 50 : (cfg.djFilterCutoff ?? 50),
-                djFilterResonance: isGranular ? 0 : (cfg.djFilterResonance ?? 0)
+                djFilterResonance: isGranular ? 0 : (cfg.djFilterResonance ?? 0),
+                audioInRouting: cfg.audioInRouting ?? 0,
+                audioInLevel: cfg.audioInLevel ?? 100
             },
             globalFilter: { ...globalFilter },
             quantizer: { ...quantizer },
@@ -1651,6 +1725,8 @@ function HudTab() {
                 const djCut = d.synthFx.djFilterCutoff ?? 50;
                 msgs.push({ type: 'cc', cc: 123, value: djCut === 50 ? 64 : Math.round((djCut / 100) * 127) });
                 msgs.push({ type: 'cc', cc: 124, value: Math.round(((d.synthFx.djFilterResonance ?? 0) / 100) * 127) });
+                msgs.push({ type: 'cc', cc: 66, value: d.synthFx.audioInRouting ?? 0 });
+                msgs.push({ type: 'cc', cc: 67, value: Math.round(((d.synthFx.audioInLevel ?? 100) / 100) * 127) });
             }
             if (d.globalFilter) {
                 setGlobalFilter((prev) => ({ ...prev, ...d.globalFilter }));
@@ -1759,6 +1835,418 @@ function HudTab() {
         }
     };
 
+    const renderQuantizerSection = () => (
+        <section
+            className={style.sectionCard}
+            aria-label="Quantizer and Scales"
+            style={{
+                background: 'linear-gradient(180deg, rgba(192, 132, 252, 0.11) 0%, var(--bg-panel) 45%, rgba(192, 132, 252, 0.04) 100%)',
+                borderColor: 'rgba(192, 132, 252, 0.36)',
+                boxShadow: 'var(--shadow-raised), 0 0 22px rgba(192, 132, 252, 0.10)'
+            }}
+        >
+            {renderCornerScrews('steel')}
+            <div className={style.sectionHeader}>
+                <div className={style.sectionTitle}>
+                    <QuantizerHeaderLogo
+                        label={isFxWizard ? 'CV OUT QUANTIZER' : 'CV & PITCH QUANTIZER'}
+                    />
+                </div>
+                <button
+                    type="button"
+                    className={classNames(style.hwButton, {
+                        [style.hwButtonActive]: Boolean(quantizer?.enabled)
+                    })}
+                    onClick={() => {
+                        const nextEn = !quantizer?.enabled;
+                        setQuantizer((prev) => ({ ...prev, enabled: nextEn }));
+                        if (midi?.isConnected) midi.sendCC(35, nextEn ? 127 : 0);
+                    }}
+                    title="Toggle CV Out Quantizer (CC 35)"
+                >
+                    {quantizer?.enabled ? 'CV QUANT: ON' : 'CV QUANT: OFF'}
+                </button>
+            </div>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75em', alignItems: 'center', marginTop: '0.35em' }}>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2em', fontSize: '0.78em' }}>
+                    <span style={{ opacity: 0.7 }}>CV Mode (CC 38)</span>
+                    <select
+                        value={quantizer?.mode ?? 0}
+                        onChange={(e) => {
+                            const m = Number(e.target.value);
+                            setQuantizer((prev) => ({ ...prev, mode: m }));
+                            if (midi?.isConnected) midi.sendCC(38, m === 1 ? 127 : 0);
+                        }}
+                    >
+                        <option value={0}>Snap (Nearest)</option>
+                        <option value={1}>Degree (Nth Note)</option>
+                    </select>
+                </label>
+
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2em', fontSize: '0.78em' }}>
+                    <span style={{ opacity: 0.7 }}>CV Scale (CC 36)</span>
+                    <select
+                        value={activeCvScales.some((s) => s.mask === quantizer?.scaleMask) ? quantizer.scaleMask : -1}
+                        onChange={(e) => {
+                            const mask = Number(e.target.value);
+                            if (mask < 0) return;
+                            setQuantizer((prev) => ({ ...prev, scaleMask: mask }));
+                            const idx = activeCvScales.findIndex((s) => s.mask === mask);
+                            if (idx >= 0 && midi?.isConnected) {
+                                midi.sendCC(36, Math.ceil((idx * 128) / activeCvScales.length));
+                            }
+                        }}
+                    >
+                        {!activeCvScales.some((s) => s.mask === quantizer?.scaleMask) && (
+                            <option value={-1}>
+                                {(cvScales.find((s) => s.mask === quantizer?.scaleMask)?.name) || 'Custom'}
+                            </option>
+                        )}
+                        {activeCvScales.map((s, i) => (
+                            <option key={`${i}-${s.name}`} value={s.mask}>
+                                {i + 1}: {s.name}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2em', fontSize: '0.78em' }}>
+                    <span style={{ opacity: 0.7 }}>CV Root (CC 37)</span>
+                    <select
+                        value={quantizer?.root ?? 0}
+                        onChange={(e) => {
+                            const r = Number(e.target.value);
+                            setQuantizer((prev) => ({ ...prev, root: r }));
+                            if (midi?.isConnected) midi.sendCC(37, r % 12);
+                        }}
+                    >
+                        {noteNames.map((n, i) => (
+                            <option key={n} value={i}>{n}</option>
+                        ))}
+                    </select>
+                </label>
+
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2em', fontSize: '0.78em' }}>
+                    <span style={{ opacity: 0.7 }}>Steps/Oct (CC 39)</span>
+                    <input
+                        type="number"
+                        min={24}
+                        max={1023}
+                        style={{ width: '5.5em' }}
+                        value={quantizer?.steps ?? 220}
+                        onChange={(e) => {
+                            const n = Math.max(24, Math.min(1023, Number(e.target.value) || 220));
+                            setQuantizer((prev) => ({ ...prev, steps: n }));
+                            if (midi?.isConnected) {
+                                midi.sendCC(39, Math.max(0, Math.min(127, Math.round((n - 100) / 4))));
+                            }
+                        }}
+                    />
+                </label>
+                {!isFxWizard && !isStockTarget && (
+                    <>
+                        <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2em', fontSize: '0.78em' }}>
+                            <span style={{ opacity: 0.7, color: 'var(--accent-secondary)' }}>Synth Scale (CC 88)</span>
+                            <select
+                                value={internalPitchScale}
+                                onChange={(e) => {
+                                    const s = Number(e.target.value);
+                                    setInternalPitchScale(s);
+                                    if (midi?.isConnected) midi.sendCC(88, s);
+                                }}
+                            >
+                                {(hwScaleBank !== null ? hwHasCustomScales : Array.isArray(scales) && scales.length > 0)
+                                    ? activeCvScales.map((s, idx) => (
+                                        <option key={`${idx}-${s.name}`} value={idx}>{s.name}</option>
+                                    ))
+                                    : INTERNAL_PITCH_SCALES.map((s) => (
+                                        <option key={s.value} value={s.value}>{s.label}</option>
+                                    ))}
+                            </select>
+                        </label>
+
+                        <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2em', fontSize: '0.78em' }}>
+                            <span style={{ opacity: 0.7, color: 'var(--accent-secondary)' }}>Synth Root (CC 89)</span>
+                            <select
+                                value={internalPitchRoot}
+                                onChange={(e) => {
+                                    const r = Number(e.target.value);
+                                    setInternalPitchRoot(r);
+                                    if (midi?.isConnected) midi.sendCC(89, r % 12);
+                                }}
+                            >
+                                {noteNames.map((n, i) => (
+                                    <option key={n} value={i}>{n}</option>
+                                ))}
+                            </select>
+                        </label>
+                    </>
+                )}
+            </div>
+        </section>
+    );
+
+    const renderFiltersSection = () => (
+        <section
+            className={style.sectionCard}
+            aria-label="Pre-FX and Post-FX Filters"
+            style={{
+                background: 'linear-gradient(180deg, rgba(45, 212, 191, 0.10) 0%, var(--bg-panel) 45%, rgba(45, 212, 191, 0.04) 100%)',
+                borderColor: 'rgba(45, 212, 191, 0.36)',
+                boxShadow: 'var(--shadow-raised), 0 0 22px rgba(45, 212, 191, 0.10)'
+            }}
+        >
+            {renderCornerScrews('steel')}
+            <div className={style.sectionHeader}>
+                <div className={style.sectionTitle}>
+                    <FilterHeaderLogo
+                        label={isFxWizard ? 'POST-FX FILTERS' : 'PRE-FX & POST-FX FILTERS'}
+                        subLabel={
+                            isFxWizard
+                                ? (activeFilterModel === 0 ? 'DJ Filter' : currentFilterDef.name)
+                                : `${currentFilterDef.name} · DJ FLT ${isDjFilterEnabled ? 'ON' : 'OFF'}`
+                        }
+                    />
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45em' }}>
+                    <button
+                        type="button"
+                        className={classNames(style.hwButton, style.learnBtn, {
+                            [style.hwButtonCoral]: isFiltersLearn
+                        })}
+                        onClick={() => toggleSectionLearn('filters')}
+                        title="Toggle MIDI Learn for filter pads and knobs"
+                    >
+                        {isFiltersLearn ? 'DONE' : 'LEARN'}
+                    </button>
+                    {hasFiltersLearned && (
+                        <button
+                            type="button"
+                            className={classNames(style.hwButton, style.learnBtn)}
+                            onClick={() => clearLearnPrefixes(['flt:'], ['flt:'])}
+                            title="Clear learned filter pad and knob bindings"
+                        >
+                            CLEAR
+                        </button>
+                    )}
+                    {!isFxWizard && isDjFilterEnabled && (
+                        <button
+                            type="button"
+                            className={classNames(style.hwButton, style.learnBtn)}
+                            onClick={() => {
+                                setSynthConfig((prev) => ({ ...(prev || defaultSynthConfig), djFilterCutoff: 50 }));
+                                if (midi?.isConnected) midi.sendCC(123, 64);
+                            }}
+                            title="Center DJ filter (0 CPU bypass)"
+                        >
+                            CENTER DJ
+                        </button>
+                    )}
+                    <select
+                        aria-label="Filter Knob Behavior"
+                        title={isFxWizard ? 'Post-FX Filter Knob Mode (CC 99)' : 'Pre-FX Filter Knob Mode (CC 72)'}
+                        value={globalFilter.knobBehavior ?? 0}
+                        style={{ fontSize: '0.76em', padding: '0.2em 0.45em' }}
+                        onChange={(e) => {
+                            const kb = Number(e.target.value);
+                            setGlobalFilter((prev) => ({ ...prev, knobBehavior: kb }));
+                            if (midi?.isConnected) midi.sendCC(isFxWizard ? 99 : 72, kb);
+                        }}
+                    >
+                        <option value={0}>Knob: DJ (LP↔HP)</option>
+                        <option value={1}>Knob: Low-Pass</option>
+                        <option value={2}>Knob: Band-Pass</option>
+                        <option value={3}>Knob: High-Pass</option>
+                    </select>
+                </div>
+            </div>
+
+            <div className={style.filtersSplit}>
+                {/* 5 Pre-FX Filter Pads + 1 Coral DJ Filter Toggle Pad */}
+                <div className={style.filterPadRow} role="group" aria-label="Filter Model and DJ Toggle Pads">
+                    {FILTER_PAD_DEFS.map((pad) => {
+                        const trigKey = `flt:model:${pad.model}`;
+                        const bound = learnedTriggerMap[trigKey];
+                        const isArmed = learningTriggerKey === trigKey;
+                        const isActive = activeFilterModel === pad.model;
+                        const tagText = isArmed
+                            ? 'HIT PAD'
+                            : bound
+                                ? (bound.type === 'note' ? `N:${bound.num}` : `CC:${bound.num}`)
+                                : 'LEARN';
+
+                        return (
+                            <HudPad
+                                key={pad.model}
+                                tag={tagText}
+                                label={isFxWizard && pad.model === 0 ? 'DJ FLT' : pad.shortLabel}
+                                subLabel={isActive ? 'ACTIVE' : `CC ${isFxWizard ? 96 : 71}:${pad.model}`}
+                                title={isFxWizard ? `${pad.model === 0 ? 'DJ Filter' : pad.shortLabel} (CC 96 = ${pad.model})` : pad.title}
+                                active={isActive}
+                                isOffPad={!isFxWizard && pad.model === 0}
+                                learnMode={isFiltersLearn}
+                                isBound={Boolean(bound)}
+                                isLearning={isArmed}
+                                onPress={() => selectFilterModel(pad.model)}
+                                onLearnClick={() => handleTriggerLearnClick(trigKey)}
+                            />
+                        );
+                    })}
+
+                    {/* Matching Coral DJ Filter Toggle Pad (Custom Synth only) */}
+                    {!isFxWizard && (
+                        <HudPad
+                            tag={
+                                learningTriggerKey === djToggleTrigKey
+                                    ? 'HIT PAD'
+                                    : learnedTriggerMap[djToggleTrigKey]
+                                        ? (learnedTriggerMap[djToggleTrigKey].type === 'note'
+                                            ? `N:${learnedTriggerMap[djToggleTrigKey].num}`
+                                            : `CC:${learnedTriggerMap[djToggleTrigKey].num}`)
+                                        : 'LEARN'
+                            }
+                            label="DJ FLT"
+                            subLabel={isGranular ? 'GRANULAR OFF' : (isDjFilterEnabled ? 'ON' : 'CC 122')}
+                            title={isGranular ? 'DJ Filter is disabled on Granular Cloud' : 'Toggle Post-FX Master DJ Filter (CC 122)'}
+                            active={isDjFilterEnabled}
+                            disabled={isGranular}
+                            accentTone="coral"
+                            learnMode={isFiltersLearn}
+                            isBound={Boolean(learnedTriggerMap[djToggleTrigKey])}
+                            isLearning={learningTriggerKey === djToggleTrigKey}
+                            onPress={toggleDjFilter}
+                            onLearnClick={() => handleTriggerLearnClick(djToggleTrigKey)}
+                        />
+                    )}
+                </div>
+
+                {/* Pre-FX Filter Knobs (Teal) + Post-FX DJ Filter Knobs (Coral) to the right */}
+                {(isPreFilterEnabled || isFxWizard || (!isFxWizard && isDjFilterEnabled)) && (
+                    <div className={style.filterKnobsRow}>
+                        {(isPreFilterEnabled || isFxWizard) && (
+                            <>
+                                <HudKnob
+                                    tag={formatDeepTag('flt:pre:cutoff', isFxWizard ? 20 : 60, isFiltersLearn)}
+                                    label="Cutoff"
+                                    value={globalFilter.cutoff ?? 127}
+                                    min={0}
+                                    max={127}
+                                    step={1}
+                                    defaultValue={127}
+                                    displayValue={`${Math.round(((globalFilter.cutoff ?? 127) / 127) * 100)}%`}
+                                    learnMode={isFiltersLearn}
+                                    isBound={learnedInCcMap['flt:pre:cutoff'] !== undefined}
+                                    isLearning={learningKey === 'flt:pre:cutoff'}
+                                    onLearnClick={() => handleKnobLearnClick('flt:pre:cutoff')}
+                                    onChange={(v) => {
+                                        setGlobalFilter((prev) => ({ ...prev, cutoff: v }));
+                                        if (midi?.isConnected) midi.sendCC(isFxWizard ? 20 : 60, v);
+                                    }}
+                                />
+
+                                <HudKnob
+                                    tag={formatDeepTag('flt:pre:resonance', isFxWizard ? 97 : 61, isFiltersLearn)}
+                                    label="Resonance"
+                                    value={globalFilter.resonance ?? 31}
+                                    min={0}
+                                    max={127}
+                                    step={1}
+                                    defaultValue={31}
+                                    displayValue={`${Math.round(((globalFilter.resonance ?? 31) / 127) * 100)}%`}
+                                    learnMode={isFiltersLearn}
+                                    isBound={learnedInCcMap['flt:pre:resonance'] !== undefined}
+                                    isLearning={learningKey === 'flt:pre:resonance'}
+                                    onLearnClick={() => handleKnobLearnClick('flt:pre:resonance')}
+                                    onChange={(v) => {
+                                        setGlobalFilter((prev) => ({ ...prev, resonance: v }));
+                                        if (midi?.isConnected) midi.sendCC(isFxWizard ? 97 : 61, v);
+                                    }}
+                                />
+
+                                {isPreFilterEnabled && (
+                                    <HudKnob
+                                        tag={formatDeepTag('flt:pre:drive', isFxWizard ? 98 : 62, isFiltersLearn)}
+                                        label="Drive"
+                                        value={globalFilter.drive ?? 0}
+                                        min={0}
+                                        max={127}
+                                        step={1}
+                                        defaultValue={0}
+                                        displayValue={`${Math.round(((globalFilter.drive ?? 0) / 127) * 100)}%`}
+                                        learnMode={isFiltersLearn}
+                                        isBound={learnedInCcMap['flt:pre:drive'] !== undefined}
+                                        isLearning={learningKey === 'flt:pre:drive'}
+                                        onLearnClick={() => handleKnobLearnClick('flt:pre:drive')}
+                                        onChange={(v) => {
+                                            setGlobalFilter((prev) => ({ ...prev, drive: v }));
+                                            if (midi?.isConnected) midi.sendCC(isFxWizard ? 98 : 62, v);
+                                        }}
+                                    />
+                                )}
+                            </>
+                        )}
+
+                        {!isFxWizard && isDjFilterEnabled && (
+                            <>
+                                <HudKnob
+                                    tag={formatDeepTag('flt:dj:cutoff', 123, isFiltersLearn)}
+                                    label="Sweep LP↔HP"
+                                    value={cfg.djFilterCutoff ?? 50}
+                                    min={0}
+                                    max={100}
+                                    step={1}
+                                    defaultValue={50}
+                                    displayValue={
+                                        (cfg.djFilterCutoff ?? 50) === 50
+                                            ? 'OPEN'
+                                            : (cfg.djFilterCutoff ?? 50) < 50
+                                                ? `LP ${cfg.djFilterCutoff}%`
+                                                : `HP ${cfg.djFilterCutoff}%`
+                                    }
+                                    accentColor="var(--accent-secondary)"
+                                    learnMode={isFiltersLearn}
+                                    isBound={learnedInCcMap['flt:dj:cutoff'] !== undefined}
+                                    isLearning={learningKey === 'flt:dj:cutoff'}
+                                    onLearnClick={() => handleKnobLearnClick('flt:dj:cutoff')}
+                                    onChange={(v) => {
+                                        setSynthConfig((prev) => ({ ...(prev || defaultSynthConfig), djFilterCutoff: v }));
+                                        if (midi?.isConnected) {
+                                            midi.sendCC(123, v === 50 ? 64 : Math.round((v / 100) * 127));
+                                        }
+                                    }}
+                                />
+
+                                <HudKnob
+                                    tag={formatDeepTag('flt:dj:resonance', 124, isFiltersLearn)}
+                                    label="DJ Res"
+                                    value={cfg.djFilterResonance ?? 0}
+                                    min={0}
+                                    max={100}
+                                    step={1}
+                                    defaultValue={0}
+                                    displayValue={`${cfg.djFilterResonance ?? 0}%`}
+                                    accentColor="var(--accent-secondary)"
+                                    learnMode={isFiltersLearn}
+                                    isBound={learnedInCcMap['flt:dj:resonance'] !== undefined}
+                                    isLearning={learningKey === 'flt:dj:resonance'}
+                                    onLearnClick={() => handleKnobLearnClick('flt:dj:resonance')}
+                                    onChange={(v) => {
+                                        setSynthConfig((prev) => ({ ...(prev || defaultSynthConfig), djFilterResonance: v }));
+                                        if (midi?.isConnected) {
+                                            midi.sendCC(124, Math.round((v / 100) * 127));
+                                        }
+                                    }}
+                                />
+                            </>
+                        )}
+                    </div>
+                )}
+            </div>
+        </section>
+    );
+
     return (
         <div className={classNames(style.hudRoot, { [style.hudRootCentered]: isStockTarget })}>
             <div className={style.hudPresetBar} aria-label="HUD Presets">
@@ -1866,6 +2354,30 @@ function HudTab() {
                             >
                                 IMPORT
                             </button>
+                            {onToggleTopBar && (
+                                <button
+                                    type="button"
+                                    className={classNames(style.hwButton, {
+                                        [style.hwButtonActive]: hideTopBar
+                                    })}
+                                    onClick={onToggleTopBar}
+                                    title={hideTopBar ? 'Show Bunker top header and tabs' : 'Hide Bunker top header and tabs'}
+                                >
+                                    {hideTopBar ? 'SHOW MENU' : 'HUD ONLY'}
+                                </button>
+                            )}
+                            {typeof document !== 'undefined' && document.fullscreenEnabled && (
+                                <button
+                                    type="button"
+                                    className={classNames(style.hwButton, {
+                                        [style.hwButtonActive]: isBrowserFullscreen
+                                    })}
+                                    onClick={toggleBrowserFullscreen}
+                                    title={isBrowserFullscreen ? 'Exit browser fullscreen (Esc)' : 'Enter browser fullscreen'}
+                                >
+                                    {isBrowserFullscreen ? 'EXIT FS' : 'FULLSCREEN'}
+                                </button>
+                            )}
                             <input
                                 ref={presetFileInputRef}
                                 type="file"
@@ -1877,7 +2389,8 @@ function HudTab() {
                     )}
                 </div>
             </div>
-            {/* LEFT COLUMN: CITADEL FACEPLATE (14 KNOBS + SLOTS + ROUTING & FILTER MODE DROPDOWNS) */}
+            {/* LEFT COLUMN: CITADEL FACEPLATE + AUDIO IN ROUTING */}
+            <div className={style.hudLeftCol}>
             <section className={style.faceplateShell} aria-label="Citadel Faceplate HUD">
                 {renderCornerScrews('steel')}
                 <div className={style.faceplateHeader}>
@@ -2094,11 +2607,11 @@ function HudTab() {
                         })}
                     </div>
 
-                    <div className={style.dropdownPair}>
-                        {!isFxWizard && (
+                    {!isFxWizard && (
+                        <div className={style.dropdownPair} style={{ gridTemplateColumns: '1fr' }}>
                             <select
                                 aria-label="FX Routing"
-                                value={cfg.fxRouting ?? 0}
+                                value={(cfg.fxRouting ?? 0) === 1 ? 1 : 0}
                                 onChange={(e) => {
                                     const r = Number(e.target.value);
                                     setSynthConfig((prev) => ({ ...(prev || defaultSynthConfig), fxRouting: r }));
@@ -2111,27 +2624,109 @@ function HudTab() {
                                     </option>
                                 ))}
                             </select>
-                        )}
-
-                        <select
-                            aria-label="Filter Knob Behavior"
-                            title={isFxWizard ? 'Pre-FX Filter Knob Mode (CC 99)' : 'Pre-FX Filter Knob Mode (CC 72)'}
-                            value={globalFilter.knobBehavior ?? 0}
-                            onChange={(e) => {
-                                const kb = Number(e.target.value);
-                                setGlobalFilter((prev) => ({ ...prev, knobBehavior: kb }));
-                                if (midi?.isConnected) midi.sendCC(isFxWizard ? 99 : 72, kb);
-                            }}
-                        >
-                            <option value={0}>Flt: DJ (LP↔HP)</option>
-                            <option value={1}>Flt: Low-Pass</option>
-                            <option value={2}>Flt: Band-Pass</option>
-                            <option value={3}>Flt: High-Pass</option>
-                        </select>
-                    </div>
+                        </div>
+                    )}
                 </div>
                 )}
             </section>
+
+            {!isFxWizard && !isStockTarget && (() => {
+                const activeRouteVal = cfg.audioInRouting ?? 0;
+                const activeRouteOpt = audioInRoutingOptions.find((o) => o.value === activeRouteVal) || audioInRoutingOptions[0];
+                const inLevelPct = cfg.audioInLevel ?? 100;
+                return (
+                    <section className={classNames(style.sectionCard, style.audioInCard)} aria-label="Audio In Routing">
+                        {renderCornerScrews('steel')}
+                        <div className={style.sectionHeader}>
+                            <div className={style.sectionTitle}>
+                                <AudioInHeaderLogo subLabel={activeRouteOpt.flow} />
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45em' }}>
+                                <button
+                                    type="button"
+                                    className={classNames(style.hwButton, style.learnBtn, {
+                                        [style.hwButtonCoral]: isAudioInLearn
+                                    })}
+                                    onClick={() => toggleSectionLearn('audioin')}
+                                    title="Toggle MIDI Learn for Audio In routing pads and level"
+                                >
+                                    {isAudioInLearn ? 'DONE' : 'LEARN'}
+                                </button>
+                                {hasAudioInLearned && (
+                                    <button
+                                        type="button"
+                                        className={classNames(style.hwButton, style.learnBtn)}
+                                        onClick={() => clearLearnPrefixes(['audioin:'], ['audioin:'])}
+                                        title="Clear learned Audio In bindings"
+                                    >
+                                        CLEAR
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className={style.audioInBody}>
+                            <div className={style.audioInPadGrid} role="group" aria-label="External Audio In Routing">
+                                {audioInRoutingOptions.map((opt) => {
+                                    const trigKey = `audioin:route:${opt.value}`;
+                                    const bound = learnedTriggerMap[trigKey];
+                                    const isArmed = learningTriggerKey === trigKey;
+                                    const isActive = activeRouteVal === opt.value;
+                                    const tagText = isArmed
+                                        ? 'HIT PAD'
+                                        : bound
+                                            ? (bound.type === 'note' ? `N:${bound.num}` : `CC:${bound.num}`)
+                                            : 'LEARN';
+                                    return (
+                                        <HudPad
+                                            key={opt.value}
+                                            tag={tagText}
+                                            label={opt.shortLabel}
+                                            subLabel={isActive ? 'ACTIVE' : `CC 66:${opt.value}`}
+                                            title={opt.title}
+                                            active={isActive}
+                                            isOffPad={opt.value === 3}
+                                            learnMode={isAudioInLearn}
+                                            isBound={Boolean(bound)}
+                                            isLearning={isArmed}
+                                            onPress={() => selectAudioInRouting(opt.value)}
+                                            onLearnClick={() => handleTriggerLearnClick(trigKey)}
+                                        />
+                                    );
+                                })}
+                            </div>
+
+                            <HudKnob
+                                tag={formatDeepTag('audioin:0:level', 67, isAudioInLearn)}
+                                label="In Level"
+                                value={inLevelPct}
+                                min={0}
+                                max={100}
+                                defaultValue={100}
+                                size={42}
+                                accent="#38bdf8"
+                                displayValue={`${inLevelPct}%`}
+                                learnMode={isAudioInLearn}
+                                isBound={learnedInCcMap['audioin:0:level'] !== undefined}
+                                isLearning={learningKey === 'audioin:0:level'}
+                                onLearnClick={() => handleKnobLearnClick('audioin:0:level')}
+                                onChange={(v) => {
+                                    setSynthConfig((prev) => ({ ...(prev || defaultSynthConfig), audioInLevel: v }));
+                                    if (midi?.isConnected) {
+                                        midi.sendCC(67, Math.round((v / 100) * 127));
+                                    }
+                                }}
+                            />
+                        </div>
+
+                        <div className={style.audioInMeta}>
+                            <span>P1·S (CC 9): Preamp &amp; Clip LED · In Level (CC 67): Mix</span>
+                            <span>{activeRouteVal === 3 ? 'Input Muted' : 'CC 66 / 67'}</span>
+                        </div>
+                    </section>
+                );
+            })()}
+            </div>
 
             {isStockTarget ? (
                 <section className={classNames(style.sectionCard, style.extraStockCard)} aria-label={stockConfig.title}>
@@ -2248,6 +2843,14 @@ function HudTab() {
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.45em' }}>
                                 <button
                                     type="button"
+                                    className={classNames(style.hwButton, style.learnBtn)}
+                                    onClick={() => resetFxWizardDefaults(activeFxWizardDef)}
+                                    title={`Reset ${activeFxWizardDef.name} deep parameters to factory defaults`}
+                                >
+                                    DEFAULTS
+                                </button>
+                                <button
+                                    type="button"
                                     className={classNames(style.hwButton, style.learnBtn, {
                                         [style.hwButtonCoral]: isFxWizardLearn
                                     })}
@@ -2300,6 +2903,11 @@ function HudTab() {
                                 );
                             })}
                         </div>
+                        {activeFxWizardDef.index <= 8 && (
+                            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.68em', color: 'var(--text-secondary)', opacity: 0.85, paddingTop: '0.25em' }}>
+                                Bastl factory deep params — experimental internals; use DEFAULTS to restore normal behavior.
+                            </div>
+                        )}
                     </section>
                 ) : (
                     <>
@@ -2409,406 +3017,19 @@ function HudTab() {
                 </div>
                     </>
                 )}
-            </div>
-
-            <div className={style.bottomCenteredDeck}>
 
                 {/* 4. UNIFIED PRE-FX & POST-FX DJ FILTER CARD */}
-                {!isStockTarget && (
-                <section
-                    className={style.sectionCard}
-                    aria-label="Pre-FX and Post-FX Filters"
-                    style={{
-                        background: 'linear-gradient(180deg, rgba(45, 212, 191, 0.10) 0%, var(--bg-panel) 45%, rgba(45, 212, 191, 0.04) 100%)',
-                        borderColor: 'rgba(45, 212, 191, 0.36)',
-                        boxShadow: 'var(--shadow-raised), 0 0 22px rgba(45, 212, 191, 0.10)'
-                    }}
-                >
-                    {renderCornerScrews('steel')}
-                    <div className={style.sectionHeader}>
-                        <div className={style.sectionTitle}>
-                            <FilterHeaderLogo
-                                label={isFxWizard ? 'POST-FX FILTERS' : 'PRE-FX & POST-FX FILTERS'}
-                                subLabel={
-                                    isFxWizard
-                                        ? (activeFilterModel === 0 ? 'DJ Filter' : currentFilterDef.name)
-                                        : `${currentFilterDef.name} · DJ FLT ${isDjFilterEnabled ? 'ON' : 'OFF'}`
-                                }
-                            />
-                        </div>
+                {!isStockTarget && renderFiltersSection()}
 
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45em' }}>
-                            <button
-                                type="button"
-                                className={classNames(style.hwButton, style.learnBtn, {
-                                    [style.hwButtonCoral]: isFiltersLearn
-                                })}
-                                onClick={() => toggleSectionLearn('filters')}
-                                title="Toggle MIDI Learn for filter pads and knobs"
-                            >
-                                {isFiltersLearn ? 'DONE' : 'LEARN'}
-                            </button>
-                            {hasFiltersLearned && (
-                                <button
-                                    type="button"
-                                    className={classNames(style.hwButton, style.learnBtn)}
-                                    onClick={() => clearLearnPrefixes(['flt:'], ['flt:'])}
-                                    title="Clear learned filter pad and knob bindings"
-                                >
-                                    CLEAR
-                                </button>
-                            )}
-                            {!isFxWizard && isDjFilterEnabled && (
-                                <button
-                                    type="button"
-                                    className={classNames(style.hwButton, style.learnBtn)}
-                                    onClick={() => {
-                                        setSynthConfig((prev) => ({ ...(prev || defaultSynthConfig), djFilterCutoff: 50 }));
-                                        if (midi?.isConnected) midi.sendCC(123, 64);
-                                    }}
-                                    title="Center DJ filter (0 CPU bypass)"
-                                >
-                                    CENTER DJ
-                                </button>
-                            )}
-                        </div>
-                    </div>
-
-                    <div className={style.filtersSplit}>
-                        {/* 5 Pre-FX Filter Pads + 1 Coral DJ Filter Toggle Pad */}
-                        <div className={style.filterPadRow} role="group" aria-label="Filter Model and DJ Toggle Pads">
-                            {FILTER_PAD_DEFS.map((pad) => {
-                                const trigKey = `flt:model:${pad.model}`;
-                                const bound = learnedTriggerMap[trigKey];
-                                const isArmed = learningTriggerKey === trigKey;
-                                const isActive = activeFilterModel === pad.model;
-                                const tagText = isArmed
-                                    ? 'HIT PAD'
-                                    : bound
-                                        ? (bound.type === 'note' ? `N:${bound.num}` : `CC:${bound.num}`)
-                                        : 'LEARN';
-
-                                return (
-                                    <HudPad
-                                        key={pad.model}
-                                        tag={tagText}
-                                        label={isFxWizard && pad.model === 0 ? 'DJ FLT' : pad.shortLabel}
-                                        subLabel={isActive ? 'ACTIVE' : `CC ${isFxWizard ? 96 : 71}:${pad.model}`}
-                                        title={isFxWizard ? `${pad.model === 0 ? 'DJ Filter' : pad.shortLabel} (CC 96 = ${pad.model})` : pad.title}
-                                        active={isActive}
-                                        isOffPad={!isFxWizard && pad.model === 0}
-                                        learnMode={isFiltersLearn}
-                                        isBound={Boolean(bound)}
-                                        isLearning={isArmed}
-                                        onPress={() => selectFilterModel(pad.model)}
-                                        onLearnClick={() => handleTriggerLearnClick(trigKey)}
-                                    />
-                                );
-                            })}
-
-                            {/* Matching Coral DJ Filter Toggle Pad (Custom Synth only) */}
-                        {!isFxWizard && (
-                                <HudPad
-                                    tag={
-                                        learningTriggerKey === djToggleTrigKey
-                                            ? 'HIT PAD'
-                                            : learnedTriggerMap[djToggleTrigKey]
-                                                ? (learnedTriggerMap[djToggleTrigKey].type === 'note'
-                                                    ? `N:${learnedTriggerMap[djToggleTrigKey].num}`
-                                                    : `CC:${learnedTriggerMap[djToggleTrigKey].num}`)
-                                                : 'LEARN'
-                                    }
-                                    label="DJ FLT"
-                                    subLabel={isGranular ? 'GRANULAR OFF' : (isDjFilterEnabled ? 'ON' : 'CC 122')}
-                                    title={isGranular ? 'DJ Filter is disabled on Granular Cloud' : 'Toggle Post-FX Master DJ Filter (CC 122)'}
-                                    active={isDjFilterEnabled}
-                                    disabled={isGranular}
-                                    accentTone="coral"
-                                    learnMode={isFiltersLearn}
-                                    isBound={Boolean(learnedTriggerMap[djToggleTrigKey])}
-                                    isLearning={learningTriggerKey === djToggleTrigKey}
-                                    onPress={toggleDjFilter}
-                                    onLearnClick={() => handleTriggerLearnClick(djToggleTrigKey)}
-                                />
-                            )}
-                        </div>
-
-                        {/* Pre-FX Filter Knobs (Teal) + Post-FX DJ Filter Knobs (Coral) to the right */}
-                        {(isPreFilterEnabled || isFxWizard || (!isFxWizard && isDjFilterEnabled)) && (
-                            <div className={style.filterKnobsRow}>
-                                {(isPreFilterEnabled || isFxWizard) && (
-                                    <>
-                                        <HudKnob
-                                            tag={formatDeepTag('flt:pre:cutoff', isFxWizard ? 20 : 60, isFiltersLearn)}
-                                            label="Cutoff"
-                                            value={globalFilter.cutoff ?? 127}
-                                            min={0}
-                                            max={127}
-                                            step={1}
-                                            defaultValue={127}
-                                            displayValue={`${Math.round(((globalFilter.cutoff ?? 127) / 127) * 100)}%`}
-                                            learnMode={isFiltersLearn}
-                                            isBound={learnedInCcMap['flt:pre:cutoff'] !== undefined}
-                                            isLearning={learningKey === 'flt:pre:cutoff'}
-                                            onLearnClick={() => handleKnobLearnClick('flt:pre:cutoff')}
-                                            onChange={(v) => {
-                                                setGlobalFilter((prev) => ({ ...prev, cutoff: v }));
-                                                if (midi?.isConnected) midi.sendCC(isFxWizard ? 20 : 60, v);
-                                            }}
-                                        />
-
-                                        <HudKnob
-                                            tag={formatDeepTag('flt:pre:resonance', isFxWizard ? 97 : 61, isFiltersLearn)}
-                                            label="Resonance"
-                                            value={globalFilter.resonance ?? 31}
-                                            min={0}
-                                            max={127}
-                                            step={1}
-                                            defaultValue={31}
-                                            displayValue={`${Math.round(((globalFilter.resonance ?? 31) / 127) * 100)}%`}
-                                            learnMode={isFiltersLearn}
-                                            isBound={learnedInCcMap['flt:pre:resonance'] !== undefined}
-                                            isLearning={learningKey === 'flt:pre:resonance'}
-                                            onLearnClick={() => handleKnobLearnClick('flt:pre:resonance')}
-                                            onChange={(v) => {
-                                                setGlobalFilter((prev) => ({ ...prev, resonance: v }));
-                                                if (midi?.isConnected) midi.sendCC(isFxWizard ? 97 : 61, v);
-                                            }}
-                                        />
-
-                                        {isPreFilterEnabled && (
-                                            <HudKnob
-                                                tag={formatDeepTag('flt:pre:drive', isFxWizard ? 98 : 62, isFiltersLearn)}
-                                                label="Drive"
-                                                value={globalFilter.drive ?? 0}
-                                                min={0}
-                                                max={127}
-                                                step={1}
-                                                defaultValue={0}
-                                                displayValue={`${Math.round(((globalFilter.drive ?? 0) / 127) * 100)}%`}
-                                                learnMode={isFiltersLearn}
-                                                isBound={learnedInCcMap['flt:pre:drive'] !== undefined}
-                                                isLearning={learningKey === 'flt:pre:drive'}
-                                                onLearnClick={() => handleKnobLearnClick('flt:pre:drive')}
-                                                onChange={(v) => {
-                                                    setGlobalFilter((prev) => ({ ...prev, drive: v }));
-                                                    if (midi?.isConnected) midi.sendCC(isFxWizard ? 98 : 62, v);
-                                                }}
-                                            />
-                                        )}
-                                    </>
-                                )}
-
-                                {!isFxWizard && isDjFilterEnabled && (
-                                    <>
-                                        <HudKnob
-                                            tag={formatDeepTag('flt:dj:cutoff', 123, isFiltersLearn)}
-                                            label="Sweep LP↔HP"
-                                            value={cfg.djFilterCutoff ?? 50}
-                                            min={0}
-                                            max={100}
-                                            step={1}
-                                            defaultValue={50}
-                                            displayValue={
-                                                (cfg.djFilterCutoff ?? 50) === 50
-                                                    ? 'OPEN'
-                                                    : (cfg.djFilterCutoff ?? 50) < 50
-                                                        ? `LP ${cfg.djFilterCutoff}%`
-                                                        : `HP ${cfg.djFilterCutoff}%`
-                                            }
-                                            accentColor="var(--accent-secondary)"
-                                            learnMode={isFiltersLearn}
-                                            isBound={learnedInCcMap['flt:dj:cutoff'] !== undefined}
-                                            isLearning={learningKey === 'flt:dj:cutoff'}
-                                            onLearnClick={() => handleKnobLearnClick('flt:dj:cutoff')}
-                                            onChange={(v) => {
-                                                setSynthConfig((prev) => ({ ...(prev || defaultSynthConfig), djFilterCutoff: v }));
-                                                if (midi?.isConnected) {
-                                                    midi.sendCC(123, v === 50 ? 64 : Math.round((v / 100) * 127));
-                                                }
-                                            }}
-                                        />
-
-                                        <HudKnob
-                                            tag={formatDeepTag('flt:dj:resonance', 124, isFiltersLearn)}
-                                            label="DJ Res"
-                                            value={cfg.djFilterResonance ?? 0}
-                                            min={0}
-                                            max={100}
-                                            step={1}
-                                            defaultValue={0}
-                                            displayValue={`${cfg.djFilterResonance ?? 0}%`}
-                                            accentColor="var(--accent-secondary)"
-                                            learnMode={isFiltersLearn}
-                                            isBound={learnedInCcMap['flt:dj:resonance'] !== undefined}
-                                            isLearning={learningKey === 'flt:dj:resonance'}
-                                            onLearnClick={() => handleKnobLearnClick('flt:dj:resonance')}
-                                            onChange={(v) => {
-                                                setSynthConfig((prev) => ({ ...(prev || defaultSynthConfig), djFilterResonance: v }));
-                                                if (midi?.isConnected) {
-                                                    midi.sendCC(124, Math.round((v / 100) * 127));
-                                                }
-                                            }}
-                                        />
-                                    </>
-                                )}
-                            </div>
-                        )}
-                    </div>
-                </section>
-                )}
-
-                {/* 5. QUANTIZER & SCALES CARD */}
-                <section
-                    className={style.sectionCard}
-                    aria-label="Quantizer and Scales"
-                    style={{
-                        background: 'linear-gradient(180deg, rgba(192, 132, 252, 0.11) 0%, var(--bg-panel) 45%, rgba(192, 132, 252, 0.04) 100%)',
-                        borderColor: 'rgba(192, 132, 252, 0.36)',
-                        boxShadow: 'var(--shadow-raised), 0 0 22px rgba(192, 132, 252, 0.10)'
-                    }}
-                >
-                    {renderCornerScrews('steel')}
-                    <div className={style.sectionHeader}>
-                        <div className={style.sectionTitle}>
-                            <QuantizerHeaderLogo
-                                label={isFxWizard ? 'CV OUT QUANTIZER' : 'CV & PITCH QUANTIZER'}
-                            />
-                        </div>
-                        <button
-                            type="button"
-                            className={classNames(style.hwButton, {
-                                [style.hwButtonActive]: Boolean(quantizer?.enabled)
-                            })}
-                            onClick={() => {
-                                const nextEn = !quantizer?.enabled;
-                                setQuantizer((prev) => ({ ...prev, enabled: nextEn }));
-                                if (midi?.isConnected) midi.sendCC(35, nextEn ? 127 : 0);
-                            }}
-                            title="Toggle CV Out Quantizer (CC 35)"
-                        >
-                            {quantizer?.enabled ? 'CV QUANT: ON' : 'CV QUANT: OFF'}
-                        </button>
-                    </div>
-
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75em', alignItems: 'center', marginTop: '0.35em' }}>
-                        <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2em', fontSize: '0.78em' }}>
-                            <span style={{ opacity: 0.7 }}>CV Mode (CC 38)</span>
-                            <select
-                                value={quantizer?.mode ?? 0}
-                                onChange={(e) => {
-                                    const m = Number(e.target.value);
-                                    setQuantizer((prev) => ({ ...prev, mode: m }));
-                                    if (midi?.isConnected) midi.sendCC(38, m === 1 ? 127 : 0);
-                                }}
-                            >
-                                <option value={0}>Snap (Nearest)</option>
-                                <option value={1}>Degree (Nth Note)</option>
-                            </select>
-                        </label>
-
-                        <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2em', fontSize: '0.78em' }}>
-                            <span style={{ opacity: 0.7 }}>CV Scale (CC 36)</span>
-                            <select
-                                value={activeCvScales.some((s) => s.mask === quantizer?.scaleMask) ? quantizer.scaleMask : -1}
-                                onChange={(e) => {
-                                    const mask = Number(e.target.value);
-                                    if (mask < 0) return;
-                                    setQuantizer((prev) => ({ ...prev, scaleMask: mask }));
-                                    const idx = activeCvScales.findIndex((s) => s.mask === mask);
-                                    if (idx >= 0 && midi?.isConnected) {
-                                        midi.sendCC(36, Math.ceil((idx * 128) / activeCvScales.length));
-                                    }
-                                }}
-                            >
-                                {!activeCvScales.some((s) => s.mask === quantizer?.scaleMask) && (
-                                    <option value={-1}>
-                                        {(cvScales.find((s) => s.mask === quantizer?.scaleMask)?.name) || 'Custom'}
-                                    </option>
-                                )}
-                                {activeCvScales.map((s, i) => (
-                                    <option key={`${i}-${s.name}`} value={s.mask}>
-                                        {i + 1}: {s.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-
-                        <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2em', fontSize: '0.78em' }}>
-                            <span style={{ opacity: 0.7 }}>CV Root (CC 37)</span>
-                            <select
-                                value={quantizer?.root ?? 0}
-                                onChange={(e) => {
-                                    const r = Number(e.target.value);
-                                    setQuantizer((prev) => ({ ...prev, root: r }));
-                                    if (midi?.isConnected) midi.sendCC(37, r % 12);
-                                }}
-                            >
-                                {noteNames.map((n, i) => (
-                                    <option key={n} value={i}>{n}</option>
-                                ))}
-                            </select>
-                        </label>
-
-                        <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2em', fontSize: '0.78em' }}>
-                            <span style={{ opacity: 0.7 }}>Steps/Oct (CC 39)</span>
-                            <input
-                                type="number"
-                                min={24}
-                                max={1023}
-                                style={{ width: '5.5em' }}
-                                value={quantizer?.steps ?? 220}
-                                onChange={(e) => {
-                                    const n = Math.max(24, Math.min(1023, Number(e.target.value) || 220));
-                                    setQuantizer((prev) => ({ ...prev, steps: n }));
-                                    if (midi?.isConnected) {
-                                        midi.sendCC(39, Math.max(0, Math.min(127, Math.round((n - 100) / 4))));
-                                    }
-                                }}
-                            />
-                        </label>
-                        {!isFxWizard && !isStockTarget && (
-                            <>
-                                <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2em', fontSize: '0.78em' }}>
-                                    <span style={{ opacity: 0.7, color: 'var(--accent-secondary)' }}>Synth Scale (CC 88)</span>
-                                    <select
-                                        value={internalPitchScale}
-                                        onChange={(e) => {
-                                            const s = Number(e.target.value);
-                                            setInternalPitchScale(s);
-                                            if (midi?.isConnected) midi.sendCC(88, s);
-                                        }}
-                                    >
-                                        {(hwScaleBank !== null ? hwHasCustomScales : Array.isArray(scales) && scales.length > 0)
-                                            ? activeCvScales.map((s, idx) => (
-                                                <option key={`${idx}-${s.name}`} value={idx}>{s.name}</option>
-                                            ))
-                                            : INTERNAL_PITCH_SCALES.map((s) => (
-                                                <option key={s.value} value={s.value}>{s.label}</option>
-                                            ))}
-                                    </select>
-                                </label>
-
-                                <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2em', fontSize: '0.78em' }}>
-                                    <span style={{ opacity: 0.7, color: 'var(--accent-secondary)' }}>Synth Root (CC 89)</span>
-                                    <select
-                                        value={internalPitchRoot}
-                                        onChange={(e) => {
-                                            const r = Number(e.target.value);
-                                            setInternalPitchRoot(r);
-                                            if (midi?.isConnected) midi.sendCC(89, r % 12);
-                                        }}
-                                    >
-                                        {noteNames.map((n, i) => (
-                                            <option key={n} value={i}>{n}</option>
-                                        ))}
-                                    </select>
-                                </label>
-                            </>
-                        )}
-                    </div>
-                </section>
+                {/* 5. CV OUT QUANTIZER (stacked in right column for FX Mage so 2-col layout squares up) */}
+                {isFxWizard && renderQuantizerSection()}
             </div>
+
+            {!isFxWizard && (
+                <div className={style.bottomFullDeck}>
+                    {renderQuantizerSection()}
+                </div>
+            )}
             </>
             )}
         </div>

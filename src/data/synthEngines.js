@@ -191,8 +191,14 @@ export const synthFxOptions = [
 
 export const fxRoutingOptions = [
     { value: 0, label: 'Series: FX 1 → FX 2' },
-    { value: 1, label: 'Series: FX 2 → FX 1' },
-    { value: 2, label: 'Parallel: FX 1 ∥ FX 2' }
+    { value: 1, label: 'Series: FX 2 → FX 1' }
+];
+
+export const audioInRoutingOptions = [
+    { value: 0, shortLabel: 'POST-FX', title: 'Post-FX (Thru): Ext In sums at output after FX & DJ filter', flow: 'Ext In → Out (Thru)' },
+    { value: 1, shortLabel: 'PRE-FX', title: 'Pre-FX: Ext In feeds FX 1 / FX 2 + DJ filter', flow: 'Ext In → FX 1/2 → DJ Flt' },
+    { value: 2, shortLabel: 'PRE-FLT', title: 'Pre-Filter: Ext In feeds Pre-Filter → FX 1 / FX 2 + DJ filter', flow: 'Ext In → Pre-Flt → FX 1/2' },
+    { value: 3, shortLabel: 'MUTE', title: 'Mute: External Audio In muted', flow: 'Ext In Muted' }
 ];
 
 export const maxSynthSlots = 9;
@@ -242,20 +248,22 @@ export const knobTargets = [
 export const defaultKnobMap = [2, 4, 5, 1, 3, 14, 6, 36];
 
 export const defaultSynthConfig = {
-    slotCount: 8,
+    slotCount: 9,
     slots: Array.from({ length: maxSynthSlots }, (_, i) => ({
-        engine: i % synthEngines.length,
+        engine: synthEngines[i % synthEngines.length].index,
         color: null
     })),
     fx1: 4, // Tape Delay
     fx2: 3, // Voidverb
     granularFx1: 4, // Granular Cloud override: Tape Delay
     granularFx2: 3, // Granular Cloud override: Voidverb
-    fxRouting: 0, // 0=1->2, 1=2->1, 2=Parallel
+    fxRouting: 0, // 0=1->2, 1=2->1
     fx1Bypass: true,
     fx2Bypass: true,
     djFilterEnabled: true,
     djFilterCutoff: 50,
     djFilterResonance: 0,
+    audioInRouting: 0, // 0=Post-FX, 1=Pre-FX, 2=Pre-Filter, 3=Mute
+    audioInLevel: 100,
     knobMap: [...defaultKnobMap]
 };

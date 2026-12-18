@@ -565,6 +565,69 @@ QuantizerHeaderLogo.propTypes = {
     subLabel: PropTypes.string
 };
 
+export function AudioInHeaderLogo({ label = 'AUDIO IN ROUTING', subLabel = null }) {
+    return (
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45em', flexWrap: 'wrap' }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0 }}>
+                <rect x="1.5" y="1.5" width="21" height="21" rx="4" fill="#07131e" stroke="#38bdf8" strokeWidth="1.5" />
+                <path
+                    d="M 4.5 12 L 13.5 12 M 10.5 8.5 L 14 12 L 10.5 15.5 M 16.5 7.5 L 19.5 7.5 M 16.5 12 L 19.5 12 M 16.5 16.5 L 19.5 16.5"
+                    fill="none"
+                    stroke="#bae6fd"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                />
+            </svg>
+            <span
+                style={{
+                    display: 'inline-block',
+                    fontWeight: 800,
+                    letterSpacing: '0.05em',
+                    textTransform: 'uppercase',
+                    backgroundImage: 'linear-gradient(90deg, #e0f2fe, #38bdf8)',
+                    backgroundClip: 'text',
+                    WebkitBackgroundClip: 'text',
+                    color: 'transparent',
+                    WebkitTextFillColor: 'transparent'
+                }}
+            >
+                {label}
+            </span>
+            <span
+                style={{
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: '0.68em',
+                    fontWeight: 700,
+                    padding: '0.1em 0.4em',
+                    borderRadius: '4px',
+                    color: '#38bdf8',
+                    border: '1px solid rgba(56, 189, 248, 0.42)',
+                    background: 'rgba(56, 189, 248, 0.12)'
+                }}
+            >
+                EXT-IN
+            </span>
+            {subLabel && (
+                <span
+                    style={{
+                        fontFamily: 'var(--font-mono)',
+                        fontSize: '0.72em',
+                        color: 'var(--text-secondary)'
+                    }}
+                >
+                    {subLabel}
+                </span>
+            )}
+        </span>
+    );
+}
+
+AudioInHeaderLogo.propTypes = {
+    label: PropTypes.string,
+    subLabel: PropTypes.string
+};
+
 export function BunkerBrandHeader() {
     const uid = useId().replace(/:/g, '');
     return (

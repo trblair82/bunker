@@ -21,12 +21,12 @@
             "output": "kastle2-custom-synth-0.2.9-custom.uf2",
             "resources": {
                 "version": "0.2.9",
-                "flashUsed": 410224,
+                "flashUsed": 411208,
                 "flashTotal": 524288,
-                "ramStaticUsed": 34684,
+                "ramStaticUsed": 35060,
                 "ramPoolUsed": 91536,
                 "ramTotal": 229376,
-                "fastcodeUsed": 21168,
+                "fastcodeUsed": 21952,
                 "fastcodeTotal": 32768
             }
         }
