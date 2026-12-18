@@ -241,9 +241,11 @@ function formatParamValue(param, val) {
             : `${Math.round(((val - 50) / 50) * 12)} Rnd`;
     }
     if (param.kind === 'waveform303') {
-        if (val === 0) return 'Saw';
-        if (val === 100) return 'Sqr';
-        return `${val}%`;
+        if (val <= 5) return 'Saw';
+        if (val < 45) return 'Saw/Sqr';
+        if (val <= 55) return '50/50';
+        if (val < 95) return 'Sqr/Saw';
+        return 'Square';
     }
     return `${val}${param.unit ? ` ${param.unit}` : ''}`;
 }
@@ -2355,6 +2357,19 @@ function HudTab() {
                                 <span>ENGINE {activeEngine.index} · SLOT {clampedSlotIdx + 1}/{activeSlotCount}</span>
                                 <span>{activeEngine.params.length} DEEP PARAMS</span>
                             </div>
+
+                            {activeEngine.index === 1 && (
+                                <div
+                                    style={{
+                                        fontSize: '0.72em',
+                                        opacity: 0.72,
+                                        marginBottom: '0.45em',
+                                        fontFamily: 'var(--font-mono)'
+                                    }}
+                                >
+                                    FM depth scales with Timbre (P6) — turn Timbre up from 0% to hear Ratio, Op Feedback, Mod Decay &amp; Algorithm changes.
+                                </div>
+                            )}
 
                     <div className={style.knobStrip}>
                         {activeEngine.params.map((param, idx) => {
