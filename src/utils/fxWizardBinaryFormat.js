@@ -81,7 +81,8 @@ export function patchExtensionInFirmware(
     view.setUint16(22, quantizer.scaleMask & 0xfff, true);
     view.setUint16(24, quantizer.steps, true);
     for (let i = 0; i < slotCount; i++) {
-        const [r, g, b] = hexToRgb(slots[i]?.color);
+        const fxDef = effects[slots[i]?.effect];
+        const [r, g, b] = hexToRgb(slots[i]?.color || fxDef?.color);
         firmwareBytes[offset + 26 + i * 3] = r;
         firmwareBytes[offset + 27 + i * 3] = g;
         firmwareBytes[offset + 28 + i * 3] = b;
