@@ -129,7 +129,7 @@ export function FxHeaderLogo({ name, fallbackColor }) {
                         WebkitTextFillColor: 'transparent'
                     }}
                 >
-                    DARK REVERB
+                    VOIDVERB
                 </span>
                 <span
                     style={{
@@ -143,7 +143,7 @@ export function FxHeaderLogo({ name, fallbackColor }) {
                         background: 'rgba(147, 51, 234, 0.14)'
                     }}
                 >
-                    DR-33
+                    VV-33
                 </span>
             </span>
         );

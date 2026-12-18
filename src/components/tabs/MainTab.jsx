@@ -382,7 +382,7 @@ function CustomSynthMain() {
                         <h3 className={styles.cardTitle}>Granular Cloud FX Override (2 Slots)</h3>
                     </div>
                     <p className={styles.cardDesc}>
-                        Granular Cloud uses its own FX pair: Tape Delay, Dark Reverb, or June 60 Chorus can pair together; Gloomclock must run alone (with Thru in the other slot).
+                        Granular Cloud uses its own FX pair: Tape Delay, Voidverb, or June 60 Chorus can pair together; Gloomclock must run alone (with Thru in the other slot).
                     </p>
                     {(() => {
                         const isGranularPairAllowed = (a, b) =>

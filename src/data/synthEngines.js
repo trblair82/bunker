@@ -144,7 +144,7 @@ export const synthFxOptions = [
     },
     {
         index: 3,
-        name: 'Dark Reverb',
+        name: 'Voidverb',
         color: '#2288ff',
         ramBytes: 26000,
         params: [
@@ -248,9 +248,9 @@ export const defaultSynthConfig = {
         color: null
     })),
     fx1: 4, // Tape Delay
-    fx2: 3, // Dark Reverb
+    fx2: 3, // Voidverb
     granularFx1: 4, // Granular Cloud override: Tape Delay
-    granularFx2: 3, // Granular Cloud override: Dark Reverb
+    granularFx2: 3, // Granular Cloud override: Voidverb
     fxRouting: 0, // 0=1->2, 1=2->1, 2=Parallel
     fx1Bypass: true,
     fx2Bypass: true,

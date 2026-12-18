@@ -121,7 +121,7 @@ export const effects = [
     },
     {
         index: 10,
-        name: 'Dark Reverb',
+        name: 'Voidverb',
         color: '#2288ff',
         mainLabels: { time: 'Size', feedback: 'Decay', amount: 'Mix' },
         params: [
