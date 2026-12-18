@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const AUDIO_DEVICE_STORAGE_KEY = 'citadel-studio-audio-input';
+const AUDIO_DEVICE_STORAGE_KEY = 'bunker-audio-input';
 
 export default function useAudioScope() {
     const supported =

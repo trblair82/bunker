@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const MIDI_CHANNEL_STORAGE_KEY = 'citadel-studio-midi-channel';
-const MIDI_OUTPUT_STORAGE_KEY = 'citadel-studio-midi-output';
+const MIDI_CHANNEL_STORAGE_KEY = 'bunker-midi-channel';
+const MIDI_OUTPUT_STORAGE_KEY = 'bunker-midi-output';
 
 function readSavedChannel() {
     try {
@@ -143,6 +143,7 @@ export default function useWebMidi() {
                 access = await navigator.requestMIDIAccess({ sysex: true });
             } catch {
                 access = await navigator.requestMIDIAccess({ sysex: false });
+                setErrorText('SysEx denied — live HUD telemetry and Sleep LEDs disabled.');
             }
             accessRef.current = access;
             syncPorts(access);

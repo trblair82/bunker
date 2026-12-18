@@ -41,7 +41,7 @@ function useFirmwareGeneration() {
         const binArray = generateBinaryData(studio);
         const uf2Blob = generateUf2(UF2_FAMILY_ID, USER_DATA_BEGIN, binArray);
         const firmwareFilePath = firmware?.filename;
-        const outputFileName = firmware?.output || 'citadel-studio.uf2';
+        const outputFileName = firmware?.output || 'bunker.uf2';
         if (!firmwareFilePath) {
             throw new Error('No base firmware found for the selected target.');
         }

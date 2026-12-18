@@ -8,8 +8,8 @@ import { apc64Scales, defaultDeepPresets, defaultGlobalFilter, defaultQuantizer,
 import { defaultSynthConfig } from './data/synthEngines';
 import useWebMidi from './hooks/useWebMidi';
 
-const STORAGE_KEY = 'citadel-studio-state-v1';
-const LAST_BUILD_KEY = 'citadel-studio-last-build-v1';
+const STORAGE_KEY = 'bunker-state-v1';
+const LAST_BUILD_KEY = 'bunker-last-build-v1';
 
 const loadLastBuild = () => {
     try {

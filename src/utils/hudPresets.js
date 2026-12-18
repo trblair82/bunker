@@ -2,7 +2,7 @@
 
 import { saveAs } from 'file-saver';
 
-const HUD_PRESETS_STORAGE_KEY = 'citadel-studio-hud-presets-v1';
+const HUD_PRESETS_STORAGE_KEY = 'bunker-hud-presets-v1';
 
 export function loadHudPresets() {
     try {
@@ -58,7 +58,7 @@ export function exportHudPresetsToFile(presets, firmwareTarget) {
         presets
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
-    saveAs(blob, `citadel-hud-presets-${firmwareTarget}.json`);
+    saveAs(blob, `bunker-hud-presets-${firmwareTarget}.json`);
 }
 
 export function parseImportedHudPresets(jsonText, expectedTarget) {

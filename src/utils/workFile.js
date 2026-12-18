@@ -9,7 +9,7 @@ import { defaultDeepPresets, defaultQuantizer, defaultSlots } from '../data/effe
 
 const workfileData = 'data.json';
 const workfileExtension = 'citadel';
-const workfileName = 'citadel-studio';
+const workfileName = 'bunker';
 
 function saveWorkFile(studio) {
     return new Promise((resolve) => {

@@ -45,8 +45,8 @@ function renderCornerScrews(theme = 'gun') {
 import HudPad from '../HudPad';
 import style from './HudTab.module.scss';
 
-const HUD_IN_CC_STORAGE_KEY = 'citadel-studio-hud-in-cc-v1';
-const HUD_PAD_TRIGGERS_STORAGE_KEY = 'citadel-studio-hud-pad-triggers-v1';
+const HUD_IN_CC_STORAGE_KEY = 'bunker-hud-in-cc-v1';
+const HUD_PAD_TRIGGERS_STORAGE_KEY = 'bunker-hud-pad-triggers-v1';
 
 // Direct CC mapping matching Custom Synth firmware CCs
 const TARGET_ID_TO_CC = {
@@ -2658,7 +2658,6 @@ function HudTab() {
                         <div className={style.sectionTitle}>
                             <QuantizerHeaderLogo
                                 label={isFxWizard ? 'CV OUT QUANTIZER' : 'CV & PITCH QUANTIZER'}
-                                subLabel={hwSeqDiag ? `Rhythms: ${hwSeqDiag.rhythms} | SeqLen: ${hwSeqDiag.seqLen}` : null}
                             />
                         </div>
                         <button

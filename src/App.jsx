@@ -25,7 +25,7 @@ import { BunkerBrandHeader } from './components/FxLogos';
 
 import style from './App.module.scss';
 
-const SKIN_STORAGE_KEY = 'citadel-studio-skin';
+const SKIN_STORAGE_KEY = 'bunker-skin';
 
 const SKINS = [
     { value: 'ad-harmonics', label: 'AD Harmonics' },
