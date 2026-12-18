@@ -1,9 +1,61 @@
 // SPDX-License-Identifier: MIT
 
 :root,
+[data-skin='ad-harmonics'] {
+    --skin-name: 'ad-harmonics';
+    --bg-chassis: #080a0e;
+    --bg-chassis-glow:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(56, 189, 248, 0.12), transparent 60%),
+        radial-gradient(ellipse 60% 40% at 85% 20%, rgba(192, 132, 252, 0.08), transparent 55%);
+    --bg-panel: #131821;
+    --bg-panel-elevated: #181f2b;
+    --bg-recessed: #0e1218;
+    --bg-screen: #07090d;
+
+    --border-light: #232b38;
+    --border-dark: #07090d;
+    --border-accent: rgba(45, 212, 191, 0.55);
+
+    --shadow-raised:
+        0 10px 30px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    --shadow-pressed:
+        inset 0 2px 6px rgba(0, 0, 0, 0.75);
+    --shadow-recessed:
+        inset 0 2px 5px rgba(0, 0, 0, 0.6),
+        0 1px 0 rgba(255, 255, 255, 0.03);
+
+    --text-primary: #e6edf5;
+    --text-secondary: #9aa7b8;
+    --text-muted: #667488;
+    --text-lcd: #2dd4bf;
+
+    --accent-primary: #2dd4bf;
+    --accent-secondary: #c084fc;
+    --accent-sky: #38bdf8;
+    --accent-warn: #f59e0b;
+    --accent-danger: #ef4444;
+
+    --radius-panel: 12px;
+    --radius-control: 8px;
+    --font-display: 'Space Grotesk', 'Inter', sans-serif;
+    --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --vis-bg: #07090d;
+    --vis-grid: rgba(56, 189, 248, 0.08);
+    --vis-trace-primary: #2dd4bf;
+    --vis-trace-secondary: #c084fc;
+    --vis-peak: #38bdf8;
+    --vis-spec-low: #2dd4bf;
+    --vis-spec-mid: #38bdf8;
+    --vis-spec-high: #c084fc;
+}
+
 [data-skin='neumorphic'] {
     --skin-name: 'neumorphic';
     --bg-chassis: #18191c;
+    --bg-chassis-glow: none;
     --bg-panel: #1f2126;
     --bg-panel-elevated: #25282e;
     --bg-recessed: #121316;
@@ -35,6 +87,7 @@
 
     --radius-panel: 12px;
     --radius-control: 7px;
+    --font-display: 'Space Grotesk', 'Inter', sans-serif;
     --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
 
@@ -52,6 +105,7 @@
 [data-skin='winamp'] {
     --skin-name: 'winamp';
     --bg-chassis: #1b1e26;
+    --bg-chassis-glow: none;
     --bg-panel: #282d3a;
     --bg-panel-elevated: #343b4c;
     --bg-recessed: #000000;
@@ -83,6 +137,7 @@
 
     --radius-panel: 2px;
     --radius-control: 2px;
+    --font-display: 'Tahoma', 'Verdana', sans-serif;
     --font-ui: 'Tahoma', 'Verdana', sans-serif;
     --font-mono: 'Courier New', monospace;
 
@@ -100,6 +155,7 @@
 [data-skin='modern-dark'] {
     --skin-name: 'modern-dark';
     --bg-chassis: #0f1012;
+    --bg-chassis-glow: none;
     --bg-panel: #16181c;
     --bg-panel-elevated: #1e2127;
     --bg-recessed: #0b0c0e;
@@ -125,7 +181,8 @@
 
     --radius-panel: 8px;
     --radius-control: 6px;
-    --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-display: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
     --vis-bg: #090a0c;

@@ -21,12 +21,14 @@ import useFirmwares from './hooks/useFirmwares';
 import useStats from './hooks/useStats';
 import { workfileExtension } from './utils/workFile';
 import AudioScope from './components/AudioScope';
+import { BunkerBrandHeader } from './components/FxLogos';
 
 import style from './App.module.scss';
 
 const SKIN_STORAGE_KEY = 'citadel-studio-skin';
 
 const SKINS = [
+    { value: 'ad-harmonics', label: 'AD Harmonics' },
     { value: 'neumorphic', label: 'Neumorphic Hardware' },
     { value: 'winamp', label: 'Winamp 2.x Classic' },
     { value: 'modern-dark', label: 'Modern Studio Dark' }
@@ -39,9 +41,9 @@ function App() {
     const [ledsAsleep, setLedsAsleep] = useState(false);
     const [skin, setSkin] = useState(() => {
         try {
-            return localStorage.getItem(SKIN_STORAGE_KEY) || 'neumorphic';
+            return localStorage.getItem(SKIN_STORAGE_KEY) || 'ad-harmonics';
         } catch {
-            return 'neumorphic';
+            return 'ad-harmonics';
         }
     });
 
@@ -203,20 +205,9 @@ function App() {
                 <header className={style.topBar}>
                     <div className={style.brandBlock}>
                         <div className={style.titleRow}>
-                            <h1 className={style.title}>Citadel Studio</h1>
-                            <span
-                                style={{
-                                    fontSize: '0.72em',
-                                    fontFamily: 'var(--font-mono)',
-                                    padding: '0.18em 0.5em',
-                                    borderRadius: 'var(--radius-control)',
-                                    background: 'var(--bg-recessed)',
-                                    border: '1px solid var(--border-dark)',
-                                    color: 'var(--accent-secondary)'
-                                }}
-                            >
-                                RP2040
-                            </span>
+                            <h1 className={style.title} style={{ display: 'contents' }}>
+                                <BunkerBrandHeader />
+                            </h1>
                         </div>
                         {!isHud && <span className={style.subtitle}>{currentTarget.description}</span>}
                     </div>
@@ -446,7 +437,7 @@ function App() {
                 {!isHud && (
                     <footer style={{ marginTop: '1em', padding: '0.85em 0 0', borderTop: '1px solid var(--border-dark)', textAlign: 'center', fontSize: '0.8em', color: 'var(--text-secondary)' }}>
                         <p style={{ margin: '0.2em 0' }}>
-                            <strong>Citadel Studio</strong> · Unofficial community editor for Bastl Citadel &amp; Kastle 2
+                            <strong>Bunker</strong> · Unofficial community editor for Bastl Citadel &amp; Kastle 2
                         </p>
                         <p style={{ margin: '0.2em 0' }}>
                             Built on{' '}

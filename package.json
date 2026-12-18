@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:subapp": "vite build --base=/citadel/ --outDir ../../public/citadel --emptyOutDir",
+    "build:subapp": "vite build --base=/bunker/ --outDir ../../public/bunker --emptyOutDir",
     "lint": "eslint ."
   },
   "dependencies": {

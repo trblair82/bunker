@@ -36,7 +36,7 @@
 .bubble {
     position: fixed;
     padding: 1em 1.5em;
-    background-color: rgba($dark-bg-color, 0.9);
+    background-color: color-mix(in srgb, var(--bg-recessed, #0e1218) 92%, transparent);
     border-radius: 0.8em;
     box-shadow: 0 0 1em 0 rgba(0, 0, 0, 0.8);
     backdrop-filter: blur(2px);

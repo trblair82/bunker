@@ -22,7 +22,7 @@
     backdrop-filter: blur(2px);
 
     &.dark {
-        background-color: rgba($light-bg-color, 0.3);
+        background-color: color-mix(in srgb, var(--bg-panel-elevated, #181f2b) 45%, transparent);
         color: #eee;
     }
 }

@@ -7,9 +7,8 @@ import Button from '@bastl-react/components/Button';
 import { StudioContext } from '../../StudioContext';
 import { cvScales, defaultSlots, effects, noteNames, apc64Scales } from '../../data/effects';
 import { defaultSynthConfig, fxRoutingOptions, maxSynthSlots, synthEngines, synthFxOptions } from '../../data/synthEngines';
-
-const rowStyle = { display: 'flex', alignItems: 'center', gap: '0.6em', margin: '0.35em 0' };
-const labelStyle = { minWidth: '7.5em' };
+import { ArtificerHeaderLogo, FxMageHeaderLogo } from '../FxLogos';
+import styles from './StudioTabs.module.scss';
 
 function CvOutQuantizerSection() {
     const { midi, quantizer, setQuantizer } = useContext(StudioContext);
@@ -41,21 +40,24 @@ function CvOutQuantizerSection() {
     const scaleKnown = cvScales.some((s) => s.mask === quantizer.scaleMask);
 
     return (
-        <>
-            <h3 style={{ marginTop: '1.5em' }}>CV out quantizer</h3>
-            <p style={{ opacity: 0.7, marginTop: 0 }}>
+        <section className={styles.card}>
+            <div className={styles.cardHeader}>
+                <h3 className={styles.cardTitle}>CV Out Quantizer</h3>
+            </div>
+            <p className={styles.cardDesc}>
                 Quantizes the pattern generator CV output (Citadel / Kastle 2). Also controllable via MIDI CC 35–39.
             </p>
-            <div style={rowStyle}>
-                <span style={labelStyle}>Enabled</span>
+            <div className={styles.row}>
+                <span className={styles.rowLabel}>Enabled</span>
                 <input
+                    className={styles.checkbox}
                     type="checkbox"
                     checked={quantizer.enabled}
                     onChange={(e) => updateQuantizer({ enabled: e.target.checked })}
                 />
             </div>
-            <div style={rowStyle}>
-                <span style={labelStyle}>Mode</span>
+            <div className={styles.row}>
+                <span className={styles.rowLabel}>Mode</span>
                 <Select
                     id="quantizer-mode"
                     value={quantizer.mode}
@@ -66,8 +68,8 @@ function CvOutQuantizerSection() {
                     ]}
                 />
             </div>
-            <div style={rowStyle}>
-                <span style={labelStyle}>Scale</span>
+            <div className={styles.row}>
+                <span className={styles.rowLabel}>Scale</span>
                 <Select
                     id="quantizer-scale"
                     value={scaleKnown ? quantizer.scaleMask : -1}
@@ -78,8 +80,8 @@ function CvOutQuantizerSection() {
                     ]}
                 />
             </div>
-            <div style={rowStyle}>
-                <span style={labelStyle}>Root</span>
+            <div className={styles.row}>
+                <span className={styles.rowLabel}>Root</span>
                 <Select
                     id="quantizer-root"
                     value={quantizer.root}
@@ -87,8 +89,8 @@ function CvOutQuantizerSection() {
                     options={noteNames.map((n, i) => ({ value: i, label: n }))}
                 />
             </div>
-            <div style={rowStyle}>
-                <span style={labelStyle}>Steps / octave</span>
+            <div className={styles.row}>
+                <span className={styles.rowLabel}>Steps / octave</span>
                 <input
                     type="number"
                     min={24}
@@ -100,7 +102,7 @@ function CvOutQuantizerSection() {
                     }}
                 />
             </div>
-        </>
+        </section>
     );
 }
 
@@ -111,55 +113,67 @@ function FxWizardMain() {
 
     return (
         <div>
-            <h3>Mode knob slots</h3>
-            <p style={{ opacity: 0.7, marginTop: 0 }}>
-                Assign any compiled FX Wizard effect to each of the 9 mode positions. LED color is optional.
-            </p>
-            {slots.map((slot, i) => {
-                const effect = effects[slot.effect];
-                return (
-                    <div
-                        key={i}
-                        style={rowStyle}
-                    >
-                        <span style={labelStyle}>Slot {i + 1}</span>
-                        <Select
-                            id={`slot-${i}`}
-                            value={slot.effect}
-                            onChange={(v) => updateSlot(i, { effect: Number(v) })}
-                            options={effects.map((e) => ({ value: e.index, label: e.name }))}
-                        />
-                        <input
-                            type="color"
-                            title="LED color"
-                            value={slot.color || effect.color}
-                            onChange={(e) => updateSlot(i, { color: e.target.value })}
-                        />
+            <div className={styles.firmwareBanner}>
+                <FxMageHeaderLogo />
+            </div>
+            <div className={styles.grid}>
+                <section className={styles.card}>
+                    <div className={styles.cardHeader}>
+                        <h3 className={styles.cardTitle}>Mode Knob Slots</h3>
                         <Button
-                            label="Default color"
-                            onClick={() => updateSlot(i, { color: null })}
+                            label="Reset Slots"
+                            onClick={() => setSlots(defaultSlots)}
                         />
                     </div>
-                );
-            })}
-            <div style={{ marginTop: '0.75em' }}>
-                <Button
-                    label="Reset slots"
-                    onClick={() => setSlots(defaultSlots)}
-                />
-            </div>
+                    <p className={styles.cardDesc}>
+                        Assign any compiled FX Mage effect to each of the 9 mode positions. LED color is optional.
+                    </p>
+                {slots.map((slot, i) => {
+                    const effect = effects[slot.effect];
+                    return (
+                        <div key={i} className={styles.row}>
+                            <span className={styles.slotBadge}>Slot {i + 1}</span>
+                            <Select
+                                id={`slot-${i}`}
+                                value={slot.effect}
+                                onChange={(v) => updateSlot(i, { effect: Number(v) })}
+                                options={effects.map((e) => ({ value: e.index, label: e.name }))}
+                            />
+                            <input
+                                className={styles.colorInput}
+                                type="color"
+                                title="LED color"
+                                value={slot.color || effect.color}
+                                onChange={(e) => updateSlot(i, { color: e.target.value })}
+                            />
+                            {slot.color && (
+                                <button
+                                    type="button"
+                                    className={styles.ghostBtn}
+                                    onClick={() => updateSlot(i, { color: null })}
+                                >
+                                    Default
+                                </button>
+                            )}
+                        </div>
+                    );
+                })}
+            </section>
 
             <CvOutQuantizerSection />
+            </div>
         </div>
     );
 }
 
 function PlaceholderMain({ title, details }) {
     return (
-        <div style={{ padding: '1.5em', border: '1px dashed #555', borderRadius: '6px' }}>
-            <h3 style={{ marginTop: 0 }}>{title}</h3>
-            <p style={{ opacity: 0.75, marginBottom: 0 }}>{details}</p>
-        </div>
+        <section className={styles.card}>
+            <div className={styles.cardHeader}>
+                <h3 className={styles.cardTitle}>{title}</h3>
+            </div>
+            <p className={styles.cardDesc}>{details}</p>
+        </section>
     );
 }
 
@@ -183,186 +197,197 @@ function CustomSynthMain() {
         });
     };
 
-    const rowStyle = {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '0.75em',
-        padding: '0.35em 0'
-    };
-
     return (
         <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5em' }}>
-                <h3 style={{ margin: 0 }}>Synth Engine Slots</h3>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75em' }}>
-                    <label htmlFor="synth-slot-count" style={{ fontSize: '0.9em', opacity: 0.85 }}>
-                        Active Slots:
-                    </label>
-                    <Select
-                        id="synth-slot-count"
-                        value={activeCount}
-                        onChange={(v) => updateCfg({ slotCount: Number(v) })}
-                        options={Array.from({ length: maxSynthSlots - 1 }, (_, i) => {
-                            const n = i + 2;
-                            return { value: n, label: `${n} Slots` };
-                        })}
-                    />
-                    <Button label="RESET" onClick={() => setSynthConfig(defaultSynthConfig)} />
+            <div className={styles.firmwareBanner}>
+                <ArtificerHeaderLogo />
+            </div>
+            <div className={styles.grid}>
+                <section className={styles.card}>
+                    <div className={styles.cardHeader}>
+                        <h3 className={styles.cardTitle}>Synth Engine Slots</h3>
+                    <div className={styles.headerControls}>
+                        <label htmlFor="synth-slot-count" className={styles.hint}>
+                            Active Slots
+                        </label>
+                        <Select
+                            id="synth-slot-count"
+                            value={activeCount}
+                            onChange={(v) => updateCfg({ slotCount: Number(v) })}
+                            options={Array.from({ length: maxSynthSlots - 1 }, (_, i) => {
+                                const n = i + 2;
+                                return { value: n, label: `${n} Slots` };
+                            })}
+                        />
+                        <Button label="Reset" onClick={() => setSynthConfig(defaultSynthConfig)} />
+                    </div>
                 </div>
-            </div>
-            <p style={{ opacity: 0.75, fontSize: '0.9em', marginTop: 0 }}>
-                Assign swappable synth engines to the {activeCount} active hardware MODE positions, then choose 2 post-synth FX slots.
-            </p>
-            <div>
-                {cfg.slots.slice(0, activeCount).map((slot, idx) => {
-                    const eng = synthEngines.find((e) => e.index === slot.engine) || synthEngines[0];
-                    const effectiveColor = slot.color || eng.color;
-                    return (
-                        <div key={idx} style={rowStyle}>
-                            <span style={{ minWidth: '58px', fontFamily: 'monospace', opacity: 0.75 }}>
-                                Slot {idx + 1}
-                            </span>
-                            <Select
-                                id={`synth-slot-eng-${idx}`}
-                                value={slot.engine}
-                                onChange={(val) => updateSlot(idx, { engine: Number(val) })}
-                                options={synthEngines.map((e) => ({ value: e.index, label: e.name }))}
-                            />
-                            <input
-                                type="color"
-                                value={effectiveColor}
-                                title="LED color for this slot"
-                                onChange={(e) => updateSlot(idx, { color: e.target.value })}
-                            />
-                            {slot.color && (
-                                <button
-                                    type="button"
-                                    onClick={() => updateSlot(idx, { color: null })}
-                                    style={{ fontSize: '0.8em', opacity: 0.7, cursor: 'pointer' }}
-                                >
-                                    default
-                                </button>
-                            )}
-                        </div>
-                    );
-                })}
-            </div>
+                <p className={styles.cardDesc}>
+                    Assign swappable synth engines to the {activeCount} active hardware MODE positions, then choose 2 post-synth FX slots.
+                </p>
+                <div>
+                    {cfg.slots.slice(0, activeCount).map((slot, idx) => {
+                        const eng = synthEngines.find((e) => e.index === slot.engine) || synthEngines[0];
+                        const effectiveColor = slot.color || eng.color;
+                        return (
+                            <div key={idx} className={styles.row}>
+                                <span className={styles.slotBadge}>
+                                    Slot {idx + 1}
+                                </span>
+                                <Select
+                                    id={`synth-slot-eng-${idx}`}
+                                    value={slot.engine}
+                                    onChange={(val) => updateSlot(idx, { engine: Number(val) })}
+                                    options={synthEngines.map((e) => ({ value: e.index, label: e.name }))}
+                                />
+                                <input
+                                    className={styles.colorInput}
+                                    type="color"
+                                    value={effectiveColor}
+                                    title="LED color for this slot"
+                                    onChange={(e) => updateSlot(idx, { color: e.target.value })}
+                                />
+                                {slot.color && (
+                                    <button
+                                        type="button"
+                                        className={styles.ghostBtn}
+                                        onClick={() => updateSlot(idx, { color: null })}
+                                    >
+                                        Default
+                                    </button>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+            </section>
 
-            <h3 style={{ marginTop: '1.4em', marginBottom: '0.4em' }}>Post-Synth FX Chain (2 Slots)</h3>
-            <p style={{ opacity: 0.75, fontSize: '0.9em', marginTop: 0 }}>
-                Audio flows Synth → VCA → Post-Filter → FX Slot 1 → FX Slot 2 (controlled by Shift + FX pot). Gloomclock and Tape Delay cannot be paired together due to RP2040 RAM.
-            </p>
-            {(() => {
-                const isGlobalPairAllowed = (a, b) =>
-                    !(a !== 0 && a === b) &&
-                    !((a === 2 && b === 4) || (a === 4 && b === 2));
-                const cur1 = (cfg.fx1 ?? 4) === 1 ? 4 : (cfg.fx1 ?? 4);
-                const cur2 = (cfg.fx2 ?? 3) === 1 ? 0 : (cfg.fx2 ?? 3);
-                const fx1Options = synthFxOptions.filter((f) => isGlobalPairAllowed(f.index, cur2));
-                const fx2Options = synthFxOptions.filter((f) => isGlobalPairAllowed(cur1, f.index));
-                return (
-                    <>
-                        <div style={rowStyle}>
-                            <span style={{ minWidth: '90px' }}>FX Slot 1</span>
-                            <Select
-                                id="synth-fx-1"
-                                value={cur1}
-                                onChange={(val) => {
-                                    const next1 = Number(val);
-                                    const patch = { fx1: next1 };
-                                    if (!isGlobalPairAllowed(next1, cur2)) {
-                                        patch.fx2 = 0;
-                                    }
-                                    updateCfg(patch);
-                                }}
-                                options={fx1Options.map((f) => ({ value: f.index, label: f.name }))}
-                            />
-                        </div>
-                        <div style={rowStyle}>
-                            <span style={{ minWidth: '90px' }}>FX Slot 2</span>
-                            <Select
-                                id="synth-fx-2"
-                                value={cur2}
-                                onChange={(val) => {
-                                    const next2 = Number(val);
-                                    const patch = { fx2: next2 };
-                                    if (!isGlobalPairAllowed(cur1, next2)) {
-                                        patch.fx1 = 0;
-                                    }
-                                    updateCfg(patch);
-                                }}
-                                options={fx2Options.map((f) => ({ value: f.index, label: f.name }))}
-                            />
-                        </div>
-                    </>
-                );
-            })()}
-            <div style={rowStyle}>
-                <span style={{ minWidth: '90px' }}>Routing</span>
-                <Select
-                    id="synth-fx-routing"
-                    value={cfg.fxRouting ?? 0}
-                    onChange={(val) => {
-                        const r = Number(val);
-                        updateCfg({ fxRouting: r });
-                        if (midi?.isConnected) midi.sendCC(73, r);
-                    }}
-                    options={fxRoutingOptions}
-                />
-                <span style={{ opacity: 0.65, fontSize: '0.82em' }}>(MIDI CC 73)</span>
+            <div className={styles.stack}>
+                <section className={styles.card}>
+                    <div className={styles.cardHeader}>
+                        <h3 className={styles.cardTitle}>Post-Synth FX Chain (2 Slots)</h3>
+                    </div>
+                    <p className={styles.cardDesc}>
+                        Audio flows Synth → VCA → Post-Filter → FX Slot 1 → FX Slot 2 (controlled by Shift + FX pot). Gloomclock and Tape Delay cannot be paired together due to RP2040 RAM.
+                    </p>
+                    {(() => {
+                        const isGlobalPairAllowed = (a, b) =>
+                            !(a !== 0 && a === b) &&
+                            !((a === 2 && b === 4) || (a === 4 && b === 2));
+                        const cur1 = (cfg.fx1 ?? 4) === 1 ? 4 : (cfg.fx1 ?? 4);
+                        const cur2 = (cfg.fx2 ?? 3) === 1 ? 0 : (cfg.fx2 ?? 3);
+                        const fx1Options = synthFxOptions.filter((f) => isGlobalPairAllowed(f.index, cur2));
+                        const fx2Options = synthFxOptions.filter((f) => isGlobalPairAllowed(cur1, f.index));
+                        return (
+                            <>
+                                <div className={styles.row}>
+                                    <span className={styles.rowLabel}>FX Slot 1</span>
+                                    <Select
+                                        id="synth-fx-1"
+                                        value={cur1}
+                                        onChange={(val) => {
+                                            const next1 = Number(val);
+                                            const patch = { fx1: next1 };
+                                            if (!isGlobalPairAllowed(next1, cur2)) {
+                                                patch.fx2 = 0;
+                                            }
+                                            updateCfg(patch);
+                                        }}
+                                        options={fx1Options.map((f) => ({ value: f.index, label: f.name }))}
+                                    />
+                                </div>
+                                <div className={styles.row}>
+                                    <span className={styles.rowLabel}>FX Slot 2</span>
+                                    <Select
+                                        id="synth-fx-2"
+                                        value={cur2}
+                                        onChange={(val) => {
+                                            const next2 = Number(val);
+                                            const patch = { fx2: next2 };
+                                            if (!isGlobalPairAllowed(cur1, next2)) {
+                                                patch.fx1 = 0;
+                                            }
+                                            updateCfg(patch);
+                                        }}
+                                        options={fx2Options.map((f) => ({ value: f.index, label: f.name }))}
+                                    />
+                                </div>
+                            </>
+                        );
+                    })()}
+                    <div className={styles.row}>
+                        <span className={styles.rowLabel}>Routing</span>
+                        <Select
+                            id="synth-fx-routing"
+                            value={cfg.fxRouting ?? 0}
+                            onChange={(val) => {
+                                const r = Number(val);
+                                updateCfg({ fxRouting: r });
+                                if (midi?.isConnected) midi.sendCC(73, r);
+                            }}
+                            options={fxRoutingOptions}
+                        />
+                        <span className={styles.hint}>MIDI CC 73</span>
+                    </div>
+                </section>
+
+                <section className={styles.card}>
+                    <div className={styles.cardHeader}>
+                        <h3 className={styles.cardTitle}>Granular Cloud FX Override (2 Slots)</h3>
+                    </div>
+                    <p className={styles.cardDesc}>
+                        Granular Cloud uses its own FX pair: Tape Delay, Dark Reverb, or June 60 Chorus can pair together; Gloomclock must run alone (with Thru in the other slot).
+                    </p>
+                    {(() => {
+                        const isGranularPairAllowed = (a, b) =>
+                            !(a !== 0 && a === b) &&
+                            !((a === 2 && b !== 0) || (b === 2 && a !== 0));
+                        const gFx1 = (cfg.granularFx1 ?? 4) === 1 ? 4 : (cfg.granularFx1 ?? 4);
+                        const gFx2 = (cfg.granularFx2 ?? 3) === 1 ? 0 : (cfg.granularFx2 ?? 3);
+                        const gFx1Options = synthFxOptions.filter((f) => isGranularPairAllowed(f.index, gFx2));
+                        const gFx2Options = synthFxOptions.filter((f) => isGranularPairAllowed(gFx1, f.index));
+                        return (
+                            <>
+                                <div className={styles.row}>
+                                    <span className={styles.rowLabel}>Granular FX 1</span>
+                                    <Select
+                                        id="granular-fx-1"
+                                        value={gFx1}
+                                        onChange={(val) => {
+                                            const next1 = Number(val);
+                                            const patch = { granularFx1: next1 };
+                                            if (!isGranularPairAllowed(next1, gFx2)) {
+                                                patch.granularFx2 = 0;
+                                            }
+                                            updateCfg(patch);
+                                        }}
+                                        options={gFx1Options.map((f) => ({ value: f.index, label: f.name }))}
+                                    />
+                                </div>
+                                <div className={styles.row}>
+                                    <span className={styles.rowLabel}>Granular FX 2</span>
+                                    <Select
+                                        id="granular-fx-2"
+                                        value={gFx2}
+                                        onChange={(val) => {
+                                            const next2 = Number(val);
+                                            const patch = { granularFx2: next2 };
+                                            if (!isGranularPairAllowed(gFx1, next2)) {
+                                                patch.granularFx1 = 0;
+                                            }
+                                            updateCfg(patch);
+                                        }}
+                                        options={gFx2Options.map((f) => ({ value: f.index, label: f.name }))}
+                                    />
+                                </div>
+                            </>
+                        );
+                    })()}
+                </section>
+
+                <CvOutQuantizerSection />
             </div>
-
-            <h3 style={{ marginTop: '1.4em', marginBottom: '0.4em' }}>Granular Cloud FX Override (2 Slots)</h3>
-            <p style={{ opacity: 0.75, fontSize: '0.9em', marginTop: 0 }}>
-                Granular Cloud uses its own FX pair: Tape Delay, Dark Reverb, or June 60 Chorus can pair together; Gloomclock pairs only with Thru or June 60 Chorus.
-            </p>
-            {(() => {
-                const isGranularPairAllowed = (a, b) =>
-                    !(a !== 0 && a === b) &&
-                    !((a === 2 && b !== 0) || (b === 2 && a !== 0));
-                const gFx1 = (cfg.granularFx1 ?? 4) === 1 ? 4 : (cfg.granularFx1 ?? 4);
-                const gFx2 = (cfg.granularFx2 ?? 3) === 1 ? 0 : (cfg.granularFx2 ?? 3);
-                const gFx1Options = synthFxOptions.filter((f) => isGranularPairAllowed(f.index, gFx2));
-                const gFx2Options = synthFxOptions.filter((f) => isGranularPairAllowed(gFx1, f.index));
-                return (
-                    <>
-                        <div style={rowStyle}>
-                            <span style={{ minWidth: '90px' }}>Granular FX 1</span>
-                            <Select
-                                id="granular-fx-1"
-                                value={gFx1}
-                                onChange={(val) => {
-                                    const next1 = Number(val);
-                                    const patch = { granularFx1: next1 };
-                                    if (!isGranularPairAllowed(next1, gFx2)) {
-                                        patch.granularFx2 = 0;
-                                    }
-                                    updateCfg(patch);
-                                }}
-                                options={gFx1Options.map((f) => ({ value: f.index, label: f.name }))}
-                            />
-                        </div>
-                        <div style={rowStyle}>
-                            <span style={{ minWidth: '90px' }}>Granular FX 2</span>
-                            <Select
-                                id="granular-fx-2"
-                                value={gFx2}
-                                onChange={(val) => {
-                                    const next2 = Number(val);
-                                    const patch = { granularFx2: next2 };
-                                    if (!isGranularPairAllowed(gFx1, next2)) {
-                                        patch.granularFx1 = 0;
-                                    }
-                                    updateCfg(patch);
-                                }}
-                                options={gFx2Options.map((f) => ({ value: f.index, label: f.name }))}
-                            />
-                        </div>
-                    </>
-                );
-            })()}
-
-            <CvOutQuantizerSection />
+            </div>
         </div>
     );
 }

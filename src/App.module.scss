@@ -4,7 +4,7 @@
     display: flex;
     flex-direction: column;
     min-height: calc(100vh - 3em);
-    max-width: 1120px;
+    max-width: 1440px;
     margin: 0 auto;
     padding: 1.25em;
     gap: 1em;
@@ -15,27 +15,7 @@
 }
 
 .appHud {
-    max-width: 1560px;
-    padding: 0.7em 1em;
-    gap: 0.55em;
-
-    @media (min-width: 1024px) and (min-height: 760px) {
-        height: calc(100vh - 1.5em);
-        min-height: 0;
-        overflow: hidden;
-    }
-
-    .topBar {
-        padding-bottom: 0.5em;
-    }
-
-    .tabs {
-        padding: 0.25em;
-    }
-
-    .tabButton {
-        padding: 0.35em 0.8em;
-    }
+    /* Keep outer shell, header, and tab bar identical to other tabs to avoid layout jumps */
 }
 
 .topBar {
@@ -62,9 +42,10 @@
 
 .title {
     margin: 0;
+    font-family: var(--font-display, var(--font-ui));
     font-size: 1.45em;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: -0.02em;
     color: var(--text-primary);
 }
 
@@ -111,22 +92,22 @@
     color: var(--text-secondary);
     padding: 0.5em 1em;
     font: inherit;
-    font-size: 0.84em;
+    font-size: 0.88em;
     font-weight: 600;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.01em;
     cursor: pointer;
     transition: all 0.15s ease;
 
     &:hover {
         color: var(--text-primary);
-        background: rgba(255, 255, 255, 0.03);
+        background: rgba(255, 255, 255, 0.04);
     }
 }
 
 .tabButtonActive {
     color: var(--accent-primary);
-    background: var(--bg-panel-elevated);
-    border-color: var(--border-light);
+    background: color-mix(in srgb, var(--accent-primary) 12%, var(--bg-panel-elevated));
+    border-color: var(--border-accent);
     box-shadow: var(--shadow-raised);
 }
 
@@ -142,14 +123,8 @@
 .tabContentHud {
     display: flex;
     flex-direction: column;
-    gap: 0.55em;
-    padding: 0.75em;
-    min-height: 0;
-    overflow: hidden;
-
-    @media (max-width: 1023px), (max-height: 759px) {
-        overflow-y: auto;
-    }
+    gap: 0.75em;
+    padding: 0.9em;
 }
 
 .resourceBar {

@@ -94,7 +94,7 @@ function LocalUf2Tab() {
 
             <h3>{targetName} — Local UF2 Flasher</h3>
             <p style={{ opacity: 0.78, marginTop: 0, maxWidth: '62ch' }}>
-                Citadel Studio does not host Bastl&apos;s stock {targetName} binary. If you already have {targetName} flashed on your module, switch straight to the <strong>HUD</strong> tab and connect MIDI. To flash or update {targetName}, select your own local <code>.uf2</code> file below.
+                Bunker does not host Bastl&apos;s stock {targetName} binary. If you already have {targetName} flashed on your module, switch straight to the <strong>HUD</strong> tab and connect MIDI. To flash or update {targetName}, select your own local <code>.uf2</code> file below.
             </p>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.85em', flexWrap: 'wrap', marginTop: '1em' }}>

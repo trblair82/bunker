@@ -19,7 +19,7 @@
     left: 0;
     right: 0;
     bottom: 0;
-    background-color: rgba($light-bg-color, 0.8);
+    background-color: color-mix(in srgb, var(--bg-panel-elevated, #181f2b) 85%, transparent);
     z-index: 9999;
     animation-name: fadeIn;
     animation-duration: 0.3s;

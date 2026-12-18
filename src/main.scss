@@ -29,18 +29,18 @@ html {
 
 body {
     font-family: var(--font-ui);
-    line-height: 1.45;
+    line-height: 1.5;
     font-weight: 400;
     color-scheme: dark;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
     color: var(--text-primary);
     background-color: var(--bg-chassis);
+    background-image: var(--bg-chassis-glow, none);
+    background-attachment: fixed;
     font-synthesis: none;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    @include fluid-font-size(12px, 1.8, 13.5px);
+    @include fluid-font-size(13px, 1.8, 14.5px);
 
     padding: 0.75em;
     margin: 0;
@@ -58,6 +58,16 @@ body {
             padding-right: calc(var(--scrollbar-width) + 1.5em);
         }
     }
+}
+
+h1,
+h2,
+h3,
+h4 {
+    font-family: var(--font-display, var(--font-ui));
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
 }
 
 /* Global tactile styling for native inputs, selects & @bastl-react controls */

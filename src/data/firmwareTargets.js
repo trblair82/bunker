@@ -11,7 +11,7 @@ import LocalUf2Tab from '../components/tabs/LocalUf2Tab';
 export const firmwareTargets = [
     {
         id: 'fx-wizard',
-        label: 'FX Wizard',
+        label: 'FX Mage',
         description: '9-slot stereo FX processor with CV out quantizer',
         tabs: [
             { id: 'hud', label: 'HUD', Component: HudTab },
@@ -21,8 +21,8 @@ export const firmwareTargets = [
     },
     {
         id: 'custom-synth',
-        label: 'Custom Synth',
-        description: 'Swappable synth engines based on ExampleSynth',
+        label: 'Artificer',
+        description: '9-slot swappable synth engines, dual FX chain & pre/post filters',
         tabs: [
             { id: 'hud', label: 'HUD', Component: HudTab },
             { id: 'main', label: 'Main', Component: MainTab },

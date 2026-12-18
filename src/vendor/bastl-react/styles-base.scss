@@ -3,22 +3,22 @@
 
 @use "sass:map";
 
-$light-bg-color: #3b3c3b;
-$dark-bg-color: #272727;
-$error-color: #e31126;
-$primary-color: #ffed33;
-$green-color: #009d4e;
+$light-bg-color: var(--bg-panel-elevated, #181f2b);
+$dark-bg-color: var(--bg-recessed, #0e1218);
+$error-color: var(--accent-danger, #ef4444);
+$primary-color: var(--accent-primary, #2dd4bf);
+$green-color: var(--accent-primary, #2dd4bf);
 
-$secondary-color: #2869fb;
-$selection-color: #fff;
+$secondary-color: var(--accent-secondary, #c084fc);
+$selection-color: var(--bg-recessed, #0e1218);
 $selection-bg-color: $secondary-color;
 
-$border-color: #fff;
+$border-color: var(--border-light, #232b38);
 
-$font-family: "Azeret Mono", monospace;
+$font-family: var(--font-mono, "JetBrains Mono", monospace);
 
-$border-width: 2px;
-$border-radius: 1em;
+$border-width: 1px;
+$border-radius: var(--radius-control, 8px);
 $input-height: 2.4em;
 $padding-vertical: 0.3em;
 $padding-horizontal: 1.3em;
@@ -57,13 +57,9 @@ $breakpoints: (
 }
 
 @mixin headerFont {
-    font-family: "Archivo", "Arial Black", Impact, Haettenschweiler, sans-serif;
-    text-transform: uppercase;
-    font-optical-sizing: auto;
-    font-weight: 800;
+    font-family: var(--font-display, var(--font-ui, sans-serif));
+    font-weight: 600;
     font-style: normal;
-    font-variation-settings:
-        "wdth" 125;
 }
 
 @mixin buttonReset {

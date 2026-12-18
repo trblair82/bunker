@@ -23,6 +23,25 @@ import {
     synthFxOptions
 } from '../../data/synthEngines';
 import HudKnob from '../HudKnob';
+import { EngineHeaderLogo, FilterHeaderLogo, FxHeaderLogo, PanelScrew, QuantizerHeaderLogo, getFxThemeKey } from '../FxLogos';
+
+const FX_THEME_CLASS = {
+    gloomclock: 'fxThemeGloom',
+    'dark-reverb': 'fxThemeDarkReverb',
+    'tape-delay': 'fxThemeTapeDelay',
+    'june-chorus': 'fxThemeJuneChorus'
+};
+
+function renderCornerScrews(theme = 'gun') {
+    return (
+        <>
+            <PanelScrew theme={theme} className={classNames(style.panelScrew, style.screwTl)} />
+            <PanelScrew theme={theme} className={classNames(style.panelScrew, style.screwTr)} />
+            <PanelScrew theme={theme} className={classNames(style.panelScrew, style.screwBl)} />
+            <PanelScrew theme={theme} className={classNames(style.panelScrew, style.screwBr)} />
+        </>
+    );
+}
 import HudPad from '../HudPad';
 import style from './HudTab.module.scss';
 
@@ -1378,12 +1397,19 @@ function HudTab() {
             Object.keys(learnedInCcMap).some((k) => k.startsWith(fxPrefix)) ||
             Boolean(learnedTriggerMap[bypassTrigKey]);
 
+        const fxThemeKey = getFxThemeKey(block.fx.name);
+        const fxThemeClass = FX_THEME_CLASS[fxThemeKey] ? style[FX_THEME_CLASS[fxThemeKey]] : null;
+        const screwTheme = fxThemeKey === 'dark-reverb' ? 'brass' : fxThemeKey === 'june-chorus' ? 'steel' : 'gun';
+
         return (
-            <section className={style.sectionCard}>
+            <section className={classNames(style.sectionCard, fxThemeClass, { [style.fxCardBypassed]: isBypassed })}>
+                {renderCornerScrews(screwTheme)}
                 <div className={style.sectionHeader}>
                     <div className={style.sectionTitle}>
-                        <span className={style.colorPip} style={{ background: block.fx.color }} />
-                        <span>FX {block.slotNum}: {block.fx.name}</span>
+                        <span style={{ opacity: 0.65, fontFamily: 'var(--font-mono)', fontSize: '0.85em' }}>
+                            FX {block.slotNum}
+                        </span>
+                        <FxHeaderLogo name={block.fx.name} fallbackColor={block.fx.color} />
                         {isGranular && (
                             <span style={{ fontSize: '0.72em', fontFamily: 'var(--font-mono)', color: 'var(--accent-primary)' }}>
                                 (GRANULAR)
@@ -1432,6 +1458,15 @@ function HudTab() {
                                 : (isBypassed ? 'BYPASSED' : 'ACTIVE')}
                         </button>
                     </div>
+                </div>
+
+                <div className={style.oledStrip}>
+                    <span>{isBypassed ? 'STATUS: BYPASSED' : 'STATUS: ACTIVE'}</span>
+                    <span>
+                        {block.params.length > 0
+                            ? `${block.params.length} PARAMS · MIX ${saved.mix ?? saved.amount ?? 50}%`
+                            : 'THRU'}
+                    </span>
                 </div>
 
                 {block.params.length === 0 ? (
@@ -1842,9 +1877,25 @@ function HudTab() {
             </div>
             {/* LEFT COLUMN: CITADEL FACEPLATE (14 KNOBS + SLOTS + ROUTING & FILTER MODE DROPDOWNS) */}
             <section className={style.faceplateShell} aria-label="Citadel Faceplate HUD">
+                {renderCornerScrews('steel')}
                 <div className={style.faceplateHeader}>
                     <div className={style.faceplateTitle}>
-                        <span>CITADEL FACEPLATE</span>
+                        <span
+                            style={{
+                                display: 'inline-block',
+                                fontFamily: 'var(--font-display, var(--font-ui))',
+                                fontSize: '1.12em',
+                                fontWeight: 800,
+                                letterSpacing: '0.07em',
+                                backgroundImage: 'linear-gradient(90deg, #f8fafc 0%, #cbd5e1 55%, #94a3b8 100%)',
+                                backgroundClip: 'text',
+                                WebkitBackgroundClip: 'text',
+                                color: 'transparent',
+                                WebkitTextFillColor: 'transparent'
+                            }}
+                        >
+                            CITADEL FACEPLATE
+                        </span>
                         <span style={{ color: 'var(--text-lcd)' }}>
                             {midi?.lastRx ? `RX: ${midi.lastRx}` : 'RX: READY'}
                         </span>
@@ -1905,7 +1956,6 @@ function HudTab() {
                                     labelNode={!isStockTarget ? renderAssignSelect(row.shift.slotIdx) : null}
                                     value={panelValues[row.shift.key]}
                                     defaultValue={64}
-                                    accentColor="#c0c6d0"
                                     learnMode={isFaceplateLearn}
                                     isBound={learnedInCcMap[row.shift.key] !== undefined}
                                     isLearning={learningKey === row.shift.key}
@@ -1920,7 +1970,6 @@ function HudTab() {
                                     labelNode={!isStockTarget ? renderAssignSelect(row.main.slotIdx) : null}
                                     value={panelValues[row.main.key]}
                                     defaultValue={64}
-                                    accentColor="#f4f5f7"
                                     learnMode={isFaceplateLearn}
                                     isBound={learnedInCcMap[row.main.key] !== undefined}
                                     isLearning={learningKey === row.main.key}
@@ -1940,7 +1989,6 @@ function HudTab() {
                             labelNode={!isStockTarget ? renderAssignSelect(2) : null}
                             value={panelValues.pot4_main}
                             defaultValue={64}
-                            accentColor="#f4f5f7"
                             learnMode={isFaceplateLearn}
                             isBound={learnedInCcMap.pot4_main !== undefined}
                             isLearning={learningKey === 'pot4_main'}
@@ -1955,7 +2003,6 @@ function HudTab() {
                             labelNode={!isStockTarget ? renderAssignSelect(6) : null}
                             value={panelValues.pot4_shift}
                             defaultValue={64}
-                            accentColor="#c0c6d0"
                             learnMode={isFaceplateLearn}
                             isBound={learnedInCcMap.pot4_shift !== undefined}
                             isLearning={learningKey === 'pot4_shift'}
@@ -1975,7 +2022,6 @@ function HudTab() {
                                     labelNode={!isStockTarget ? renderAssignSelect(row.main.slotIdx) : null}
                                     value={panelValues[row.main.key]}
                                     defaultValue={64}
-                                    accentColor="#f4f5f7"
                                     learnMode={isFaceplateLearn}
                                     isBound={learnedInCcMap[row.main.key] !== undefined}
                                     isLearning={learningKey === row.main.key}
@@ -1990,7 +2036,6 @@ function HudTab() {
                                     labelNode={!isStockTarget ? renderAssignSelect(row.shift.slotIdx) : null}
                                     value={panelValues[row.shift.key]}
                                     defaultValue={64}
-                                    accentColor="#c0c6d0"
                                     learnMode={isFaceplateLearn}
                                     isBound={learnedInCcMap[row.shift.key] !== undefined}
                                     isLearning={learningKey === row.shift.key}
@@ -2171,18 +2216,28 @@ function HudTab() {
                     </div>
                 </section>
             ) : (
+            <>
             <div className={style.rightDeck}>
                 {isFxWizard ? (
-                    <section className={style.sectionCard} aria-label="Active FX Wizard Effect">
+                    <section
+                        className={classNames(
+                            style.sectionCard,
+                            FX_THEME_CLASS[getFxThemeKey(activeFxWizardDef.name)]
+                                ? style[FX_THEME_CLASS[getFxThemeKey(activeFxWizardDef.name)]]
+                                : null
+                        )}
+                        aria-label="Active FX Wizard Effect"
+                    >
+                        {renderCornerScrews(getFxThemeKey(activeFxWizardDef.name) === 'dark-reverb' ? 'brass' : 'gun')}
                         <div className={style.sectionHeader}>
                             <div className={style.sectionTitle}>
-                                <span
-                                    className={style.colorPip}
-                                    style={{ background: activeFxWizardSlot.color || activeFxWizardDef.color }}
-                                />
-                                <span>
-                                    SLOT {clampedSlotIdx + 1} EFFECT: {activeFxWizardDef.name}
+                                <span style={{ opacity: 0.65, fontFamily: 'var(--font-mono)', fontSize: '0.85em' }}>
+                                    SLOT {clampedSlotIdx + 1}
                                 </span>
+                                <FxHeaderLogo
+                                    name={activeFxWizardDef.name}
+                                    fallbackColor={activeFxWizardSlot.color || activeFxWizardDef.color}
+                                />
                                 <span style={{ fontSize: '0.75em', fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)' }}>
                                     ({activeFxWizardDef.params.length} DEEP PARAMS)
                                 </span>
@@ -2247,63 +2302,59 @@ function HudTab() {
                 ) : (
                     <>
                         {/* 2. HORIZONTAL ENGINE DEEP PARAMETERS ROW (4 or 8 KNOBS) */}
-                        <section className={style.sectionCard} aria-label="Active Synth Engine Deep Parameters">
-                    <div className={style.sectionHeader}>
-                        <div className={style.sectionTitle}>
-                            <span
-                                className={style.colorPip}
-                                style={{ background: currentSlot.color || activeEngine.color }}
-                            />
-                            <span>
-                                SLOT {clampedSlotIdx + 1} ENGINE: {activeEngine.name}
-                            </span>
-                            <span style={{ fontSize: '0.75em', fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)' }}>
-                                ({activeEngine.params.length} PARAMS)
-                            </span>
-                        </div>
+                        {(() => {
+                            const engineColor = currentSlot.color || activeEngine.color;
+                            return (
+                        <section
+                            className={style.sectionCard}
+                            aria-label="Active Synth Engine Deep Parameters"
+                            style={{
+                                background: `linear-gradient(180deg, color-mix(in srgb, ${engineColor} 12%, var(--bg-panel)) 0%, var(--bg-panel) 48%, color-mix(in srgb, ${engineColor} 5%, var(--bg-panel)) 100%)`,
+                                borderColor: `color-mix(in srgb, ${engineColor} 42%, var(--border-light))`,
+                                boxShadow: `var(--shadow-raised), 0 0 24px color-mix(in srgb, ${engineColor} 14%, transparent)`
+                            }}
+                        >
+                            {renderCornerScrews('steel')}
+                            <div className={style.sectionHeader}>
+                                <div className={style.sectionTitle}>
+                                    <span style={{ opacity: 0.65, fontFamily: 'var(--font-mono)', fontSize: '0.85em' }}>
+                                        SLOT {clampedSlotIdx + 1}
+                                    </span>
+                                    <EngineHeaderLogo
+                                        engineIndex={activeEngine.index}
+                                        name={activeEngine.name}
+                                        color={engineColor}
+                                    />
+                                </div>
 
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45em' }}>
-                            <button
-                                type="button"
-                                className={classNames(style.hwButton, style.learnBtn, {
-                                    [style.hwButtonCoral]: isEngineLearn
-                                })}
-                                onClick={() => toggleSectionLearn('engine')}
-                                title="Toggle MIDI Learn for active engine parameters"
-                            >
-                                {isEngineLearn ? 'DONE' : 'LEARN'}
-                            </button>
-                            {hasEngineLearned && (
-                                <button
-                                    type="button"
-                                    className={classNames(style.hwButton, style.learnBtn)}
-                                    onClick={() => clearLearnPrefixes([enginePrefix])}
-                                    title={`Clear learned CC bindings for ${activeEngine.name}`}
-                                >
-                                    CLEAR
-                                </button>
-                            )}
-                            <select
-                                aria-label="Override active slot engine"
-                                value={activeEngine.index}
-                                onChange={(e) => {
-                                    const nextEng = Number(e.target.value);
-                                    setSynthConfig((prev) => {
-                                        const base = prev || defaultSynthConfig;
-                                        const nextSlots = [...base.slots];
-                                        nextSlots[clampedSlotIdx] = { ...nextSlots[clampedSlotIdx], engine: nextEng };
-                                        return { ...base, slots: nextSlots };
-                                    });
-                                }}
-                            >
-                                {synthEngines.map((eng) => (
-                                    <option key={eng.index} value={eng.index}>
-                                        {eng.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45em' }}>
+                                    <button
+                                        type="button"
+                                        className={classNames(style.hwButton, style.learnBtn, {
+                                            [style.hwButtonCoral]: isEngineLearn
+                                        })}
+                                        onClick={() => toggleSectionLearn('engine')}
+                                        title="Toggle MIDI Learn for active engine parameters"
+                                    >
+                                        {isEngineLearn ? 'DONE' : 'LEARN'}
+                                    </button>
+                                    {hasEngineLearned && (
+                                        <button
+                                            type="button"
+                                            className={classNames(style.hwButton, style.learnBtn)}
+                                            onClick={() => clearLearnPrefixes([enginePrefix])}
+                                            title={`Clear learned CC bindings for ${activeEngine.name}`}
+                                        >
+                                            CLEAR
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className={style.oledStrip} style={{ color: engineColor }}>
+                                <span>ENGINE {activeEngine.index} · SLOT {clampedSlotIdx + 1}/{activeSlotCount}</span>
+                                <span>{activeEngine.params.length} DEEP PARAMS</span>
+                            </div>
 
                     <div className={style.knobStrip}>
                         {activeEngine.params.map((param, idx) => {
@@ -2332,7 +2383,9 @@ function HudTab() {
                             );
                         })}
                     </div>
-                </section>
+                        </section>
+                            );
+                        })()}
 
                 {/* 3. SIDE-BY-SIDE FX 1 & FX 2 DEEP PARAMETER SECTIONS */}
                 <div className={style.fxGrid}>
@@ -2341,29 +2394,32 @@ function HudTab() {
                 </div>
                     </>
                 )}
+            </div>
+
+            <div className={style.bottomCenteredDeck}>
 
                 {/* 4. UNIFIED PRE-FX & POST-FX DJ FILTER CARD */}
                 {!isStockTarget && (
-                <section className={style.sectionCard} aria-label="Pre-FX and Post-FX Filters">
+                <section
+                    className={style.sectionCard}
+                    aria-label="Pre-FX and Post-FX Filters"
+                    style={{
+                        background: 'linear-gradient(180deg, rgba(45, 212, 191, 0.10) 0%, var(--bg-panel) 45%, rgba(45, 212, 191, 0.04) 100%)',
+                        borderColor: 'rgba(45, 212, 191, 0.36)',
+                        boxShadow: 'var(--shadow-raised), 0 0 22px rgba(45, 212, 191, 0.10)'
+                    }}
+                >
+                    {renderCornerScrews('steel')}
                     <div className={style.sectionHeader}>
                         <div className={style.sectionTitle}>
-                            <span
-                                className={style.colorPip}
-                                style={{ background: isPreFilterEnabled ? 'var(--accent-primary)' : 'var(--text-muted)' }}
+                            <FilterHeaderLogo
+                                label={isFxWizard ? 'POST-FX FILTERS' : 'PRE-FX & POST-FX FILTERS'}
+                                subLabel={
+                                    isFxWizard
+                                        ? (activeFilterModel === 0 ? 'DJ Filter' : currentFilterDef.name)
+                                        : `${currentFilterDef.name} · DJ FLT ${isDjFilterEnabled ? 'ON' : 'OFF'}`
+                                }
                             />
-                            <span>{isFxWizard ? 'POST-FX: ' : 'PRE-FX: '}{isFxWizard && activeFilterModel === 0 ? 'DJ Filter' : currentFilterDef.name}</span>
-                        {!isFxWizard && (
-                                <>
-                                    <span style={{ opacity: 0.4 }}>·</span>
-                                    <span
-                                        className={style.colorPip}
-                                        style={{ background: isDjFilterEnabled ? 'var(--accent-secondary)' : 'var(--text-muted)' }}
-                                    />
-                                    <span style={{ color: isDjFilterEnabled ? 'var(--accent-secondary)' : 'var(--text-secondary)' }}>
-                                        DJ FLT: {isDjFilterEnabled ? 'ON' : 'OFF'}
-                                    </span>
-                                </>
-                            )}
                         </div>
 
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45em' }}>
@@ -2588,25 +2644,22 @@ function HudTab() {
                 )}
 
                 {/* 5. QUANTIZER & SCALES CARD */}
-                <section className={style.sectionCard} aria-label="Quantizer and Scales">
+                <section
+                    className={style.sectionCard}
+                    aria-label="Quantizer and Scales"
+                    style={{
+                        background: 'linear-gradient(180deg, rgba(192, 132, 252, 0.11) 0%, var(--bg-panel) 45%, rgba(192, 132, 252, 0.04) 100%)',
+                        borderColor: 'rgba(192, 132, 252, 0.36)',
+                        boxShadow: 'var(--shadow-raised), 0 0 22px rgba(192, 132, 252, 0.10)'
+                    }}
+                >
+                    {renderCornerScrews('steel')}
                     <div className={style.sectionHeader}>
                         <div className={style.sectionTitle}>
-                            <span
-                                className={style.colorPip}
-                                style={{ background: quantizer?.enabled ? 'var(--accent-primary)' : 'var(--text-muted)' }}
+                            <QuantizerHeaderLogo
+                                label={isFxWizard ? 'CV OUT QUANTIZER' : 'CV & PITCH QUANTIZER'}
+                                subLabel={hwSeqDiag ? `Rhythms: ${hwSeqDiag.rhythms} | SeqLen: ${hwSeqDiag.seqLen}` : null}
                             />
-                            <span>CV OUT QUANTIZER</span>
-                            {hwSeqDiag && (
-                                <span style={{ fontSize: '0.75em', opacity: 0.75, fontFamily: 'monospace', marginLeft: '0.5em' }}>
-                                    Rhythms: {hwSeqDiag.rhythms} | SeqLen: {hwSeqDiag.seqLen}
-                                </span>
-                            )}
-                        {!isFxWizard && (
-                                <>
-                                    <span style={{ opacity: 0.4 }}>·</span>
-                                    <span style={{ color: 'var(--accent-secondary)' }}>INTERNAL PITCH QUANTIZER</span>
-                                </>
-                            )}
                         </div>
                         <button
                             type="button"
@@ -2742,6 +2795,7 @@ function HudTab() {
                     </div>
                 </section>
             </div>
+            </>
             )}
         </div>
     );

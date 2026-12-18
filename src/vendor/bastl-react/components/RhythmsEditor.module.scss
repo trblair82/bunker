@@ -94,7 +94,7 @@
     &.active {
         &::before {
             transition: background-color 0s;
-            background-color: rgba($primary-color, 0.8);
+            background-color: color-mix(in srgb, var(--accent-primary, #2dd4bf) 80%, transparent);
         }
     }
 
