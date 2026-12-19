@@ -564,7 +564,16 @@ function App() {
                             />
                         </div>
                         <p style={{ margin: '0.2em 0' }}>
-                            <strong>Bunker</strong> · Copyright &copy; 2026 AD Harmonics · Open source:{' '}
+                            <strong>Bunker</strong> · Copyright &copy; 2026{' '}
+                            <a
+                                href="/"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{ color: 'var(--accent-primary)' }}
+                            >
+                                AD Harmonics
+                            </a>
+                            {' · Open source: '}
                             <a
                                 href="https://github.com/trblair82/bunker"
                                 target="_blank"
@@ -680,12 +689,12 @@ function App() {
                                                     },
                                                     body: JSON.stringify({
                                                         access_key: '1236e529-2cb2-4c89-a10e-20f80734297c',
-                                                        subject: `[Bunker ${fbCategory}] ${currentTarget.name}`,
+                                                        subject: `[Bunker ${fbCategory}] ${currentTarget.label}`,
                                                         from_name: 'Bunker Web App',
                                                         category: fbCategory,
                                                         email: fbEmail.trim() || undefined,
                                                         message: fbMessage.trim(),
-                                                        firmware: currentTarget.name,
+                                                        firmware: currentTarget.label,
                                                         browser: typeof navigator !== 'undefined' ? navigator.userAgent : ''
                                                     })
                                                 });
