@@ -3,7 +3,7 @@
         {
             "default": true,
             "filename": "firmwares/kastle2-fx-wizard-1.8.9-slots.uf2",
-            "output": "kastle2-fx-wizard-1.8.9-slots-custom.uf2",
+            "output": "kastle2-fx-mage-1.8.9-custom.uf2",
             "resources": {
                 "version": "1.8.9",
                 "flashUsed": 464096,
@@ -18,7 +18,7 @@
         {
             "target": "custom-synth",
             "filename": "firmwares/kastle2-custom-synth-0.2.9.uf2",
-            "output": "kastle2-custom-synth-0.2.9-custom.uf2",
+            "output": "kastle2-artificer-0.2.9-custom.uf2",
             "resources": {
                 "version": "0.2.9",
                 "flashUsed": 411208,

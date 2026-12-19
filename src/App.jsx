@@ -42,6 +42,12 @@ function App() {
     const [disableFirmwareDialog, setDisableFirmwareDialog] = useState(false);
     const [ledsAsleep, setLedsAsleep] = useState(false);
     const [hideHudTopBar, setHideHudTopBar] = useState(false);
+    const [showFeedback, setShowFeedback] = useState(false);
+    const [fbCategory, setFbCategory] = useState('Bug Report');
+    const [fbEmail, setFbEmail] = useState('');
+    const [fbMessage, setFbMessage] = useState('');
+    const [fbStatus, setFbStatus] = useState('idle'); // idle | sending | sent | error
+    const [fbError, setFbError] = useState('');
     const [showQuickStart, setShowQuickStart] = useState(() => {
         try {
             return localStorage.getItem(QUICKSTART_HIDE_KEY) !== '1';
@@ -548,9 +554,34 @@ function App() {
                             >
                                 Download Manual
                             </a>
+                            <Button
+                                label="Feedback / Bug Report"
+                                onClick={() => {
+                                    setFbStatus('idle');
+                                    setFbError('');
+                                    setShowFeedback(true);
+                                }}
+                            />
                         </div>
                         <p style={{ margin: '0.2em 0' }}>
-                            <strong>Bunker</strong> · Copyright &copy; 2026 AD Harmonics · Community editor for Bastl Citadel &amp; Kastle 2
+                            <strong>Bunker</strong> · Copyright &copy; 2026 AD Harmonics · Open source:{' '}
+                            <a
+                                href="https://github.com/trblair82/bunker"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{ color: 'var(--accent-primary)' }}
+                            >
+                                bunker
+                            </a>
+                            {' / '}
+                            <a
+                                href="https://github.com/trblair82/bunker-dsp"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{ color: 'var(--accent-primary)' }}
+                            >
+                                bunker-dsp
+                            </a>
                         </p>
                         <p style={{ margin: '0.2em 0' }}>
                             Built on{' '}
@@ -566,6 +597,117 @@ function App() {
                         </p>
                     </footer>
                 )}
+
+                <Dialog
+                    isOpen={showFeedback}
+                    onCloseClick={() => setShowFeedback(false)}
+                >
+                    <h3 style={{ marginTop: 0, marginBottom: '0.6em' }}>Bunker Feedback &amp; Bug Report</h3>
+                    {fbStatus === 'sent' ? (
+                        <div>
+                            <p style={{ marginTop: 0, lineHeight: 1.55 }}>
+                                Thanks — your message has been sent to AD Harmonics!
+                            </p>
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1em' }}>
+                                <Button label="Close" onClick={() => setShowFeedback(false)} />
+                            </div>
+                        </div>
+                    ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7em' }}>
+                            <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25em', fontSize: '0.88em' }}>
+                                <span>Topic</span>
+                                <select
+                                    value={fbCategory}
+                                    onChange={(e) => setFbCategory(e.target.value)}
+                                    style={{ padding: '0.45em 0.6em', background: 'var(--bg-elevated, #121722)', color: 'var(--text-primary)', border: '1px solid var(--border-dark)', borderRadius: 'var(--radius-control)' }}
+                                >
+                                    <option value="Bug Report">Bug Report</option>
+                                    <option value="Feature Request">Feature Request</option>
+                                    <option value="DSP / Sound">DSP / Sound</option>
+                                    <option value="General Feedback">General Feedback</option>
+                                </select>
+                            </label>
+                            <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25em', fontSize: '0.88em' }}>
+                                <span>Your Email (optional, if you&apos;d like a reply)</span>
+                                <input
+                                    type="email"
+                                    value={fbEmail}
+                                    onChange={(e) => setFbEmail(e.target.value)}
+                                    placeholder="you@example.com"
+                                    style={{ padding: '0.45em 0.6em', background: 'var(--bg-elevated, #121722)', color: 'var(--text-primary)', border: '1px solid var(--border-dark)', borderRadius: 'var(--radius-control)' }}
+                                />
+                            </label>
+                            <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25em', fontSize: '0.88em' }}>
+                                <span>Message</span>
+                                <textarea
+                                    required
+                                    rows={4}
+                                    value={fbMessage}
+                                    onChange={(e) => setFbMessage(e.target.value)}
+                                    placeholder="Describe what happened, what you expected, or what you'd love to see..."
+                                    style={{ padding: '0.5em 0.6em', background: 'var(--bg-elevated, #121722)', color: 'var(--text-primary)', border: '1px solid var(--border-dark)', borderRadius: 'var(--radius-control)', resize: 'vertical' }}
+                                />
+                            </label>
+                            {fbStatus === 'error' && (
+                                <div style={{ color: 'var(--accent-danger)', fontSize: '0.82em' }}>
+                                    {fbError}
+                                </div>
+                            )}
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.6em', marginTop: '0.35em' }}>
+                                <a
+                                    href="https://github.com/trblair82/bunker/issues/new"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    style={{ color: 'var(--accent-primary)', fontSize: '0.82em' }}
+                                >
+                                    Or open a GitHub Issue &rarr;
+                                </a>
+                                <div style={{ display: 'flex', gap: '0.5em' }}>
+                                    <Button label="Cancel" onClick={() => setShowFeedback(false)} />
+                                    <Button
+                                        label={fbStatus === 'sending' ? 'Sending...' : 'Send Feedback'}
+                                        disabled={fbStatus === 'sending' || !fbMessage.trim()}
+                                        onClick={async () => {
+                                            if (!fbMessage.trim()) return;
+                                            setFbStatus('sending');
+                                            setFbError('');
+                                            try {
+                                                const res = await fetch('https://api.web3forms.com/submit', {
+                                                    method: 'POST',
+                                                    headers: {
+                                                        'Content-Type': 'application/json',
+                                                        Accept: 'application/json'
+                                                    },
+                                                    body: JSON.stringify({
+                                                        access_key: '1236e529-2cb2-4c89-a10e-20f80734297c',
+                                                        subject: `[Bunker ${fbCategory}] ${currentTarget.name}`,
+                                                        from_name: 'Bunker Web App',
+                                                        category: fbCategory,
+                                                        email: fbEmail.trim() || undefined,
+                                                        message: fbMessage.trim(),
+                                                        firmware: currentTarget.name,
+                                                        browser: typeof navigator !== 'undefined' ? navigator.userAgent : ''
+                                                    })
+                                                });
+                                                const data = await res.json();
+                                                if (data && data.success) {
+                                                    setFbStatus('sent');
+                                                    setFbMessage('');
+                                                } else {
+                                                    setFbStatus('error');
+                                                    setFbError((data && data.message) || 'Submission failed. Please try again.');
+                                                }
+                                            } catch (err) {
+                                                setFbStatus('error');
+                                                setFbError(err?.message || 'Network error while sending feedback.');
+                                            }
+                                        }}
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </Dialog>
             </div>
         </>
     );
